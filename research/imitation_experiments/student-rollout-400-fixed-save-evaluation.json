@@ -1,0 +1,213 @@
+{
+  "checkpoint": "ppo-rollout-0400.zip",
+  "checkpoint_sha256": "a7558e2ad3a2edcace98d90882478fcfe8c9c44aa4f1378e5cdead131dd6a0e4",
+  "rom_sha256": "5ca7ba01642a3b27b0cc0b5349b52792795b62d3ed977e98a09390659af96b7b",
+  "deterministic": true,
+  "max_steps": 300,
+  "battle_handoff": true,
+  "reward_features": true,
+  "limitations": [
+    "Raw event flag changes are not verified story events.",
+    "Milestones cover only the listed early route and are not a general map ordering.",
+    "Frame counts exclude reset and evaluation setup.",
+    "A single deterministic rollout per save is not a success-rate estimate."
+  ],
+  "results": [
+    {
+      "save": "init.state",
+      "save_sha256": "ef978b1668d2fad22a7b809a45fec37f3dd3fc5ef37d996f65b4ac93041afcb8",
+      "steps": 300,
+      "start": {
+        "map_id": 38,
+        "x": 3,
+        "y": 6,
+        "party_size": 0,
+        "mode": "overworld"
+      },
+      "final": {
+        "map_id": 38,
+        "x": 6,
+        "y": 3,
+        "party_size": 0,
+        "mode": "overworld"
+      },
+      "visited_maps": [
+        {
+          "id": 38,
+          "name": "REDS_HOUSE_2F"
+        }
+      ],
+      "furthest_listed_early_milestone": null,
+      "raw_event_flags_gained": 0,
+      "raw_event_flags_lost": 0,
+      "badges_before": 0,
+      "badges_after": 0,
+      "party_levels_before": [],
+      "party_levels_after": [],
+      "battle_experience_gained": 0,
+      "battle_outcomes": {},
+      "agent_action_counts": {
+        "0": 128,
+        "1": 19,
+        "3": 131,
+        "2": 22
+      },
+      "agent_frames": 7200,
+      "battle_controller_frames": 0,
+      "accounted_emulator_frames": 7200,
+      "return_including_optional_features": 0.5500000000000002,
+      "base_reward": 0.0,
+      "terminated": false,
+      "truncated": true,
+      "wall_seconds": 1.3213420579995727
+    },
+    {
+      "save": "pallet-post-starter.state",
+      "save_sha256": "a140f411e0180c6b1ee0a29394a00b94ab0660ed287cbfc92be84dfaa9b09582",
+      "steps": 300,
+      "start": {
+        "map_id": 0,
+        "x": 12,
+        "y": 12,
+        "party_size": 1,
+        "mode": "overworld"
+      },
+      "final": {
+        "map_id": 12,
+        "x": 7,
+        "y": 29,
+        "party_size": 1,
+        "mode": "overworld"
+      },
+      "visited_maps": [
+        {
+          "id": 0,
+          "name": "PALLET_TOWN"
+        },
+        {
+          "id": 39,
+          "name": "BLUES_HOUSE"
+        },
+        {
+          "id": 12,
+          "name": "ROUTE_1"
+        },
+        {
+          "id": 1,
+          "name": "VIRIDIAN_CITY"
+        },
+        {
+          "id": 41,
+          "name": "VIRIDIAN_POKECENTER"
+        }
+      ],
+      "furthest_listed_early_milestone": "VIRIDIAN_CITY",
+      "raw_event_flags_gained": 4,
+      "raw_event_flags_lost": 0,
+      "badges_before": 0,
+      "badges_after": 0,
+      "party_levels_before": [
+        6
+      ],
+      "party_levels_after": [
+        8
+      ],
+      "battle_experience_gained": 155,
+      "battle_outcomes": {
+        "ended": 7
+      },
+      "agent_action_counts": {
+        "1": 39,
+        "3": 92,
+        "2": 35,
+        "0": 76,
+        "4": 26,
+        "5": 32
+      },
+      "agent_frames": 7200,
+      "battle_controller_frames": 14720,
+      "accounted_emulator_frames": 21920,
+      "return_including_optional_features": 19.109427684106485,
+      "base_reward": 12.828125,
+      "terminated": false,
+      "truncated": true,
+      "wall_seconds": 1.274290382003528
+    },
+    {
+      "save": "has_pokedex.state",
+      "save_sha256": "210e08a72fd86d4f3fe40b80b68653c76131dd9d0e386d8147ab3d45a69f5380",
+      "steps": 300,
+      "start": {
+        "map_id": 40,
+        "x": 5,
+        "y": 3,
+        "party_size": 1,
+        "mode": "overworld"
+      },
+      "final": {
+        "map_id": 12,
+        "x": 11,
+        "y": 30,
+        "party_size": 1,
+        "mode": "overworld"
+      },
+      "visited_maps": [
+        {
+          "id": 40,
+          "name": "OAKS_LAB"
+        },
+        {
+          "id": 0,
+          "name": "PALLET_TOWN"
+        },
+        {
+          "id": 39,
+          "name": "BLUES_HOUSE"
+        },
+        {
+          "id": 12,
+          "name": "ROUTE_1"
+        },
+        {
+          "id": 1,
+          "name": "VIRIDIAN_CITY"
+        },
+        {
+          "id": 41,
+          "name": "VIRIDIAN_POKECENTER"
+        }
+      ],
+      "furthest_listed_early_milestone": "VIRIDIAN_CITY",
+      "raw_event_flags_gained": 4,
+      "raw_event_flags_lost": 0,
+      "badges_before": 0,
+      "badges_after": 0,
+      "party_levels_before": [
+        6
+      ],
+      "party_levels_after": [
+        8
+      ],
+      "battle_experience_gained": 155,
+      "battle_outcomes": {
+        "ended": 7
+      },
+      "agent_action_counts": {
+        "0": 83,
+        "1": 36,
+        "3": 88,
+        "2": 35,
+        "4": 26,
+        "5": 32
+      },
+      "agent_frames": 7200,
+      "battle_controller_frames": 14720,
+      "accounted_emulator_frames": 21920,
+      "return_including_optional_features": 19.1844276841065,
+      "base_reward": 12.828125,
+      "terminated": false,
+      "truncated": true,
+      "wall_seconds": 1.3481440489995293
+    }
+  ]
+}

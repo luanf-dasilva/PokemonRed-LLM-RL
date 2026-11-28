@@ -58,6 +58,23 @@ class TeacherTrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, self.assertRaises(ValueError):
             TeacherDistiller(teacher, student, Path(directory))
 
+    def test_agreement_measures_the_same_full_sample_before_and_after(self):
+        space = gym.spaces.Dict({'state': gym.spaces.Box(low=0, high=1, shape=(1,))})
+        teacher = SimpleNamespace(policy=TinyPolicy([0, 4]), observation_space=space, action_space=gym.spaces.Discrete(2))
+        student = SimpleNamespace(policy=TinyPolicy([0.1, 0]), observation_space=space,
+                                  action_space=gym.spaces.Discrete(2), num_timesteps=100)
+        with tempfile.TemporaryDirectory() as directory:
+            distiller = TeacherDistiller(teacher, student, directory, interval=1, samples=8,
+                                         batch_size=4, learning_rate=0.5)
+            record = distiller.after_ppo_update(FakeBuffer())
+            self.assertEqual(record['agreement_before'], 0.0)
+            self.assertEqual(record['agreement_after'], 1.0)
+            path = Path(directory) / 'checkpoint.teacher.pt'
+            distiller.save_state(path, 'teacher-hash')
+            state = torch.load(path, weights_only=True)
+            self.assertEqual((state['teacher_sha256'], state['rollouts'], state['updates']), ('teacher-hash', 1, 1))
+            self.assertTrue(state['optimizer']['state'])
+
 
 if __name__ == '__main__':
     unittest.main()

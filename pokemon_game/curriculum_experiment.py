@@ -87,18 +87,29 @@ def evaluate(model, env, max_steps):
             'evaluation_wall_seconds': time.perf_counter() - started}
 
 
+def save_training_checkpoint(model, path, teacher_sha256):
+    model.save(str(path))
+    distiller = getattr(model, 'teacher_distiller', None)
+    if distiller is not None:
+        distiller.save_state(Path(str(path) + '.teacher.pt'), teacher_sha256)
+
+
 class Recorder(BaseCallback):
-    def __init__(self, output, archive, condition, eval_envs, max_steps, eval_every, started, checkpoint_every=0):
+    def __init__(self, output, archive, condition, eval_envs, max_steps, eval_every, started, checkpoint_every=0,
+                 teacher_sha256=None):
         super().__init__()
         self.output, self.archive, self.condition = output, archive, condition
         self.eval_envs, self.max_steps, self.eval_every = eval_envs, max_steps, eval_every
         self.started, self.rollouts, self.candidates = started, 0, []
         self.completed = 0
         self.checkpoint_every = checkpoint_every
+        self.teacher_sha256 = teacher_sha256
         self.battles = Counter()
         self.reward_totals = Counter()
         self.recent_returns = deque(maxlen=100)
         self.transitions = Counter()
+        self.recorded_transitions = 0
+        self.battle_frames = 0
 
     def record_eval(self):
         for label, env in self.eval_envs:
@@ -111,18 +122,20 @@ class Recorder(BaseCallback):
 
     def _on_rollout_start(self):
         if self.checkpoint_every and self.rollouts and self.rollouts % self.checkpoint_every == 0:
-            self.model.save(str(self.output / f'ppo-rollout-{self.rollouts:04d}'))
+            save_training_checkpoint(self.model, self.output / f'ppo-rollout-{self.rollouts:04d}', self.teacher_sha256)
             print(f'Checkpoint saved after {self.rollouts} completed PPO updates.', flush=True)
         if self.rollouts and self.rollouts % self.eval_every == 0:
             self.record_eval()
 
     def _on_step(self):
         for info in self.locals['infos']:
+            self.recorded_transitions += 1
             for key, value in info.get('reward_features', {}).items():
                 self.reward_totals[key] += value
             if 'battle_handoff' in info:
                 battle = info['battle_handoff']
                 self.battles[battle['outcome']] += 1
+                self.battle_frames += battle['frames']
                 append(self.output / 'battles.jsonl', {'timesteps': self.num_timesteps, **battle})
             transition = info['curriculum_transition']
             self.transitions[(transition['role'], transition['source'])] += 1
@@ -146,6 +159,8 @@ class Recorder(BaseCallback):
             'transition_counts': [{'role': role, 'source': source, 'count': count}
                                   for (role, source), count in sorted(self.transitions.items())],
             'battle_outcomes': dict(self.battles), 'reward_component_totals': dict(self.reward_totals),
+            'world_action_frames': self.recorded_transitions * 24, 'battle_controller_frames': self.battle_frames,
+            'accounted_emulator_frames': self.recorded_transitions * 24 + self.battle_frames,
             'published': published})
         self.candidates = []
         mean_return = (sum(self.recent_returns) / len(self.recent_returns)) if self.recent_returns else 0.0
@@ -170,6 +185,8 @@ def run(args):
         raise ValueError('Experience reward requires --battle-handoff')
     if args.teacher_initialize and args.teacher_checkpoint is None:
         raise ValueError('--teacher-initialize requires --teacher-checkpoint')
+    if args.teacher_no_imitation and (args.teacher_checkpoint is None or not args.teacher_initialize):
+        raise ValueError('--teacher-no-imitation requires --teacher-checkpoint and --teacher-initialize')
     if (args.teacher_interval < 1 or args.teacher_samples < 1 or args.teacher_batch_size < 1
             or args.teacher_learning_rate <= 0):
         raise ValueError('Invalid teacher imitation settings')
@@ -209,10 +226,12 @@ def run(args):
                            if args.reward_features else None,
         'battle_snapshot_exclusion': 'non-overworld states excluded' if args.battle_handoff else None,
         'teacher': ({'checkpoint_name': teacher_path.name, 'checkpoint_sha256': digest(teacher_path),
-                     'initialize_policy_weights': args.teacher_initialize, 'interval_rollouts': args.teacher_interval,
+                     'initialize_policy_weights': args.teacher_initialize, 'imitation_enabled': not args.teacher_no_imitation,
+                     'interval_rollouts': args.teacher_interval,
                      'samples_per_update': args.teacher_samples, 'batch_size': args.teacher_batch_size,
                      'learning_rate': args.teacher_learning_rate,
-                     'labels': 'deterministic teacher actions on the latest learner PPO rollout',
+                     'labels': (None if args.teacher_no_imitation else
+                                'deterministic teacher actions on the latest learner PPO rollout'),
                      'behavior': 'stochastic learner PPO policy, not teacher actions'} if teacher_path else None),
         'checkpoint_every_rollouts': args.checkpoint_every,
         'goal_exclusion': 'all final snapshots on goal map excluded' if args.goal_map_id is not None else None,
@@ -241,26 +260,30 @@ def run(args):
             eval_config = {**config, 'init_state': str(path)}
             eval_envs.append((label, make_env(eval_config, archive.directory, 'initial', args.goal_map_id,
                                               args.battle_handoff, args.reward_features)()))
-        if teacher_path:
-            from pokemon_game.demonstrations.teacher_training import TeacherDistiller, TeacherGuidedPPO
+        if teacher_path and not args.teacher_no_imitation:
+            from pokemon_game.demonstrations.teacher_training import TeacherGuidedPPO
             model_class = TeacherGuidedPPO
         else:
             model_class = PPO
         model = model_class('MultiInputPolicy', env, n_steps=args.n_steps, batch_size=args.batch_size, n_epochs=1,
                             gamma=0.997, learning_rate=0.0003, ent_coef=0.01, seed=args.seed, device='cpu', verbose=0)
         if teacher_path:
+            from pokemon_game.demonstrations.teacher_training import TeacherDistiller, validate_policy_spaces
             teacher = PPO.load(str(teacher_path), device='cpu')
-            distiller = TeacherDistiller(teacher, model, output, interval=args.teacher_interval,
-                                         samples=args.teacher_samples, batch_size=args.teacher_batch_size,
-                                         learning_rate=args.teacher_learning_rate)
+            validate_policy_spaces(teacher, model)
             if args.teacher_initialize:
                 model.policy.load_state_dict(teacher.policy.state_dict(), strict=True)
-            model.teacher_distiller = distiller
-            print(f'[Teacher] Loaded {teacher_path.name}; imitation every {args.teacher_interval} PPO rollouts.', flush=True)
+            if not args.teacher_no_imitation:
+                model.teacher_distiller = TeacherDistiller(teacher, model, output, interval=args.teacher_interval,
+                    samples=args.teacher_samples, batch_size=args.teacher_batch_size, learning_rate=args.teacher_learning_rate)
+                print(f'[Teacher] Loaded {teacher_path.name}; imitation every {args.teacher_interval} PPO rollouts.', flush=True)
+            else:
+                print(f'[Teacher] Initialized from {teacher_path.name}; periodic imitation disabled.', flush=True)
+                del teacher
         recorder = Recorder(output, archive, args.condition, eval_envs, args.max_steps, args.eval_every, started,
-                            checkpoint_every=args.checkpoint_every)
+                            checkpoint_every=args.checkpoint_every, teacher_sha256=digest(teacher_path) if teacher_path else None)
         model.learn(total_timesteps=protocol['total_timesteps'], callback=recorder)
-        model.save(str(output / 'final_model'))
+        save_training_checkpoint(model, output / 'final_model', digest(teacher_path) if teacher_path else None)
         (output / 'complete.json').write_text(json.dumps({'timesteps': model.num_timesteps,
             'wall_seconds': time.perf_counter() - started}, indent=2) + '\n')
     finally:
@@ -289,6 +312,7 @@ def main():
     parser.add_argument('--reward-features', action='store_true', help='Use hashed novelty and level-matched experience rewards')
     parser.add_argument('--teacher-checkpoint', type=Path, help='Imitate this PPO policy on learner-visited states')
     parser.add_argument('--teacher-initialize', action='store_true', help='Initialize learner weights from the teacher')
+    parser.add_argument('--teacher-no-imitation', action='store_true', help='Only initialize weights; disable teacher updates')
     parser.add_argument('--teacher-interval', type=int, default=5, help='PPO rollouts per teacher imitation update')
     parser.add_argument('--teacher-samples', type=int, default=2048, help='Maximum learner states per teacher update')
     parser.add_argument('--teacher-batch-size', type=int, default=512)

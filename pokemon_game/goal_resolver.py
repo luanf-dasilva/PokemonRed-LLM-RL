@@ -25,9 +25,16 @@ def resolve_goal(goal, lookups):
     return lookups["maps"][name]["id"]
 
 
-def plan_goal(state, objective, index_path):
-    """Retrieve the evaluated multi-query context and call the local planner."""
+def plan_goal(state, objective, index_path, backend='memo', memory_path=None, memory_device='cpu'):
+    """Use either traditional RAG or a separate trained memory model."""
     from pokemon_rag.planner import PokemonPlanner
+    if backend == 'memo':
+        if memory_path is None:
+            raise ValueError('MeMo requires --memory-model pointing to a trained memory checkpoint')
+        from pokemon_rag.memo import MemoryModel, MemoPlanner
+        return MemoPlanner(MemoryModel(memory_path, device=memory_device)).generate(state, objective)
+    if backend != 'rag':
+        raise ValueError(f'Unknown knowledge backend: {backend}')
     from pokemon_rag.retrieval_experiments import retrieve_context
     from pokemon_rag.retriever import PokemonRetriever
 
@@ -36,4 +43,4 @@ def plan_goal(state, objective, index_path):
     if not documents:
         raise ValueError("No eligible walkthrough context retrieved")
     result = PokemonPlanner(retriever=retriever).generate(state, objective, documents)
-    return {"state": state, "objective": objective, "documents": documents, **result}
+    return {"state": state, "objective": objective, "knowledge_backend": "rag", "documents": documents, **result}

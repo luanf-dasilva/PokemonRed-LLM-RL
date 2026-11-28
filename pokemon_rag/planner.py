@@ -44,23 +44,32 @@ def retrieval_query(state, objective):
     )
 
 
-def make_payload(state, objective, documents, model=MODEL, placement="state_first"):
+def make_payload(state, objective, documents, model=MODEL, placement="state_first", context_kind="walkthrough"):
+    if context_kind not in {"walkthrough", "memory"}:
+        raise ValueError("Unknown context kind")
     context = "\n\n".join(
         f"[{doc['id']}]\nSection: {doc['section']}\n{doc['text']}"
         for doc in documents
     )
     state_text = f"CURRENT STATE:\n{json.dumps(state, indent=2, ensure_ascii=False)}"
     objective_text = f"LONG-TERM OBJECTIVE:\n{objective}"
-    context_text = f"WALKTHROUGH CONTEXT:\n{context}"
+    context_text = f"{'WALKTHROUGH CONTEXT' if context_kind == 'walkthrough' else 'UNVERIFIED MEMORY MODEL ANSWERS'}:\n{context}"
     if placement == "state_first":
         prompt = "\n\n".join((state_text, objective_text, context_text))
     elif placement == "state_last":
         prompt = "\n\n".join((context_text, objective_text, state_text))
     else:
         raise ValueError(f"Unknown prompt placement: {placement}")
+    system = SYSTEM_PROMPT
+    if context_kind == "memory":
+        system = system.replace(
+            "When walkthrough context is supplied, cite relevant chunk IDs supporting the\nselected goal. If no walkthrough context is supplied, use an empty evidence list.",
+            "The supplied memory model answers may be inaccurate and are not source documents.\n"
+            "Cite their memory IDs when using them; these IDs do not establish factual correctness.\n"
+            "If no useful memory answers are available, choose INSUFFICIENT_CONTEXT.")
     return {
         "model": model,
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "format": Goal.model_json_schema(),
         "stream": False,
         "think": False,
@@ -84,9 +93,9 @@ class PokemonPlanner:
             raise RuntimeError("No walkthrough context retrieved")
         return documents
 
-    def generate(self, state, objective, documents, placement="state_first"):
+    def generate(self, state, objective, documents, placement="state_first", context_kind="walkthrough"):
         """Return raw and validated output plus timing and citation diagnostics."""
-        payload = make_payload(state, objective, documents, self.model, placement=placement)
+        payload = make_payload(state, objective, documents, self.model, placement=placement, context_kind=context_kind)
         started = time.perf_counter()
         response = requests.post(self.url, json=payload, timeout=self.timeout)
         latency = time.perf_counter() - started

@@ -374,14 +374,91 @@ contains a measured cold/warm comparison. For another starting save, use
 `--allowed-maps` with the map names needed for that route. Graph discovery
 stops on the first reached tile of the target map, not a specific indoor tile.
 
-To request a goal from the expanded multi-query RAG planner, run with
-`--llm-objective 'Obtain the Boulder Badge'`. This requires the expanded index
-at `pokemon_rag/data/expanded-bulbapedia-clean` and a running local Ollama
-server. The exact planner response and retrieved documents are saved to
-`planner.json`; unsupported goals, unknown maps, invalid evidence and
-out-of-scope targets stop the run instead of being replaced by a manual goal.
-The included two live planner trials returned `INSUFFICIENT_CONTEXT`; they did
-not demonstrate successful LLM-directed navigation.
+LLM-directed navigation supports a MeMo-inspired memory model (the default)
+and the original expanded multi-query RAG backend. Both require a running local
+Ollama server for the executive planner. The memory backend additionally needs
+a trained memory checkpoint as described below. For traditional RAG, supply
+`--knowledge-backend rag` along with `--llm-objective 'Obtain the Boulder Badge'`.
+That uses the existing index at `pokemon_rag/data/expanded-bulbapedia-clean`.
+The planner trace is saved to `planner.json`; unsupported goals, unknown maps,
+invalid evidence IDs and out-of-scope targets stop the run. The included two
+earlier RAG trials returned `INSUFFICIENT_CONTEXT`; they did not demonstrate
+successful LLM-directed navigation.
+
+## MeMo-style knowledge model
+
+The [MeMo paper](https://arxiv.org/html/2605.15156v2) trains a separate language
+model on corpus-derived question-answer reflections, then has an unchanged
+executive ask that model targeted questions. This implementation follows that
+design at smaller scale: it generates and model-checks QA pairs, fine-tunes a
+separate causal language model on answer tokens, and performs bounded
+grounding and follow-up rounds before requesting the structured goal. It is
+an adaptation, not a reproduction of the paper's training or evaluation.
+Memory inference uses no corpus or FAISS index. There is no automatic RAG
+fallback if the memory checkpoint is absent or fails.
+
+From the repository root, prepare a small pilot dataset first (omit
+`--max-chunks` to process the full eligible Gen I corpus):
+
+```sh
+python -m pip install -r pokemon_rag/memo-requirements.txt
+python -m pokemon_rag.memo_data --max-chunks 3 \
+  --output pokemon_rag/data/memo/reflections-pilot.jsonl
+```
+
+The generator defaults to the local Ollama model `qwen3.5:4b-q4_K_M`. Its
+verification is another model pass, not human verification: inspect and correct
+the generated data before training, especially cross-document examples. Source
+IDs and URLs are recorded in the dataset for review; they are never input to the
+memory model. Each destination must be new; the generator does not yet resume
+an interrupted run. Generation can require many model calls.
+
+Train a separate, pretrained Hugging Face causal model with a chat template.
+The command below downloads the base model if needed; omit `--allow-download`
+when the model is already cached, or supply a local directory instead. Full
+fine-tuning is resource intensive; use `--device cuda` only when available.
+
+```sh
+python -m pokemon_rag.memo_train \
+  --dataset pokemon_rag/data/memo/reflections-pilot.jsonl \
+  --base-model Qwen/Qwen2.5-0.5B-Instruct --allow-download \
+  --output pokemon_rag/data/memo/memory-pilot --device cpu
+```
+
+The pilot is a functional test, not a useful or evaluated knowledge model.
+Train and assess a larger reviewed dataset before relying on its answers. With
+a trained checkpoint, select the memory backend in navigation:
+
+```sh
+python -m pokemon_game.evaluate_greedy \
+  --output pokemon_game/data/memo-navigation --policies model_greedy --episodes 1 \
+  --llm-objective 'Obtain the Boulder Badge' --knowledge-backend memo \
+  --memory-model pokemon_rag/data/memo/memory-pilot
+```
+
+For planning without navigation, save a game-state JSON object with a
+`location` field, then choose either backend:
+
+```sh
+python -m pokemon_rag.knowledge_planner --state state.json --objective 'Obtain the Boulder Badge' \
+  --backend memo --memory-model pokemon_rag/data/memo/memory-pilot
+python -m pokemon_rag.knowledge_planner --state state.json --objective 'Obtain the Boulder Badge' \
+  --backend rag
+```
+
+Compare the same eight existing knowledge questions with both backends:
+
+```sh
+python -m pokemon_rag.compare_knowledge --memory-model pokemon_rag/data/memo/memory-pilot \
+  --output pokemon_rag/data/memo/comparison.json
+```
+
+Memory answers and RAG passages are saved for manual factual review; the
+comparison does not claim an automated memory accuracy score. At planning
+time `memory_*` evidence IDs refer only to generated answers, not source
+citations. They validate references within the trace, not whether the answer
+is true. A trained checkpoint, factual review and a controlled evaluation are
+required before drawing conclusions or relying on the memory for gameplay.
 
 PPO training optionally accepts a fixed graph potential via a top-level YAML
 section (use an absolute path to the graph generated above):

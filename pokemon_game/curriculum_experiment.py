@@ -6,7 +6,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from collections import Counter
+from collections import Counter, deque
 
 os.environ['OMP_NUM_THREADS'] = '1'
 os.environ['MKL_NUM_THREADS'] = '1'
@@ -53,13 +53,19 @@ class FixedGoal(gym.Wrapper):
         return obs, reward, terminated or success, truncated and not success, info
 
 
-def make_env(config, archive_dir, role, goal_map=None):
+def make_env(config, archive_dir, role, goal_map=None, battle_handoff=False, reward_features=False):
     def create():
         from red_gym_env_v2 import RedGymEnv
         env = RedGymEnv(config)
         env.pyboy.set_emulation_speed(0)
         if goal_map is not None:
             env = FixedGoal(env, goal_map)
+        if battle_handoff:
+            from pokemon_game.battle_handoff import WildBattleHandoff
+            env = WildBattleHandoff(env)
+        if reward_features:
+            from pokemon_game.reward_features import RewardFeatures
+            env = RewardFeatures(env)
         return AdaptiveStarts(env, config['init_state'], archive_dir, role)
     return create
 
@@ -82,12 +88,16 @@ def evaluate(model, env, max_steps):
 
 
 class Recorder(BaseCallback):
-    def __init__(self, output, archive, condition, eval_envs, max_steps, eval_every, started):
+    def __init__(self, output, archive, condition, eval_envs, max_steps, eval_every, started, checkpoint_every=0):
         super().__init__()
         self.output, self.archive, self.condition = output, archive, condition
         self.eval_envs, self.max_steps, self.eval_every = eval_envs, max_steps, eval_every
         self.started, self.rollouts, self.candidates = started, 0, []
         self.completed = 0
+        self.checkpoint_every = checkpoint_every
+        self.battles = Counter()
+        self.reward_totals = Counter()
+        self.recent_returns = deque(maxlen=100)
         self.transitions = Counter()
 
     def record_eval(self):
@@ -100,11 +110,20 @@ class Recorder(BaseCallback):
         self.record_eval()
 
     def _on_rollout_start(self):
+        if self.checkpoint_every and self.rollouts and self.rollouts % self.checkpoint_every == 0:
+            self.model.save(str(self.output / f'ppo-rollout-{self.rollouts:04d}'))
+            print(f'Checkpoint saved after {self.rollouts} completed PPO updates.', flush=True)
         if self.rollouts and self.rollouts % self.eval_every == 0:
             self.record_eval()
 
     def _on_step(self):
         for info in self.locals['infos']:
+            for key, value in info.get('reward_features', {}).items():
+                self.reward_totals[key] += value
+            if 'battle_handoff' in info:
+                battle = info['battle_handoff']
+                self.battles[battle['outcome']] += 1
+                append(self.output / 'battles.jsonl', {'timesteps': self.num_timesteps, **battle})
             transition = info['curriculum_transition']
             self.transitions[(transition['role'], transition['source'])] += 1
             candidate = info.get('curriculum_episode')
@@ -112,6 +131,7 @@ class Recorder(BaseCallback):
                 candidate['timesteps'] = self.num_timesteps
                 self.candidates.append(candidate)
                 self.completed += 1
+                self.recent_returns.append(candidate['original_return'])
                 append(self.output / 'episodes.jsonl',
                        {key: value for key, value in candidate.items() if key != 'snapshot'})
         return True
@@ -125,9 +145,13 @@ class Recorder(BaseCallback):
             'rollout_episodes': len(self.candidates),
             'transition_counts': [{'role': role, 'source': source, 'count': count}
                                   for (role, source), count in sorted(self.transitions.items())],
+            'battle_outcomes': dict(self.battles), 'reward_component_totals': dict(self.reward_totals),
             'published': published})
         self.candidates = []
-        print(f'Rollout {self.rollouts}: {self.num_timesteps} transitions', flush=True)
+        mean_return = (sum(self.recent_returns) / len(self.recent_returns)) if self.recent_returns else 0.0
+        print(f'Rollout {self.rollouts}: {self.num_timesteps} transitions; '
+              f'{self.completed} completed episodes; last {len(self.recent_returns)} mean return {mean_return:.3f}; '
+              f'battle outcomes {dict(self.battles)}; {time.perf_counter() - self.started:.1f}s elapsed', flush=True)
 
     def _on_training_end(self):
         self.record_eval()
@@ -138,10 +162,12 @@ def run(args):
         raise ValueError('Workers must be a multiple of four; rollout limits must be positive')
     if args.batch_size < 2 or args.workers * args.n_steps % args.batch_size:
         raise ValueError('Batch size must divide the rollout size')
-    if args.max_steps < 1 or args.eval_every < 1:
+    if args.max_steps < 1 or args.eval_every < 1 or args.checkpoint_every < 0:
         raise ValueError('Invalid episode or evaluation interval')
     if args.goal_map_id is not None and not 0 <= args.goal_map_id <= 255:
         raise ValueError('Goal map ID must be a byte')
+    if args.reward_features and not args.battle_handoff:
+        raise ValueError('Experience reward requires --battle-handoff')
     output, start, rom = args.output.resolve(), args.start_state.resolve(), args.rom.resolve()
     if output.exists():
         raise FileExistsError(f'Choose a new output directory: {output}')
@@ -149,7 +175,8 @@ def run(args):
     if any(digest(path) == digest(start) for _, path in eval_states[1:]):
         raise ValueError('Held-out save must differ from the initial save')
     output.mkdir(parents=True)
-    archive = SnapshotArchive(output / 'archive', excluded_goal_map=args.goal_map_id)
+    archive = SnapshotArchive(output / 'archive', excluded_goal_map=args.goal_map_id,
+                              overworld_only=args.battle_handoff)
     started = time.perf_counter()
     torch.set_num_threads(1)
     config = {'headless': True, 'save_final_state': False, 'early_stop': False, 'action_freq': 24,
@@ -157,6 +184,8 @@ def run(args):
         'fast_video': True, 'session_path': output / 'sessions', 'gb_path': str(rom), 'debug': False,
         'reward_scale': 0.5, 'explore_weight': 0.25,
         'rewards': {'level': True, 'opponent_level': True, 'death_penalty': True}}
+    if args.reward_features:
+        config['explore_weight'] = 0
     config['session_path'].mkdir()
     roles = [role_for_worker(i, args.workers) if args.condition == 'adaptive' else 'initial'
              for i in range(args.workers)]
@@ -166,16 +195,25 @@ def run(args):
         'epochs': 1, 'gamma': 0.997, 'learning_rate': 0.0003, 'ent_coef': 0.01,
         'episode_limit': args.max_steps, 'policy': 'MultiInputPolicy from scratch',
         'goal_map_id': args.goal_map_id,
+        'battle_handoff': 'first available legal move in supported wild battles' if args.battle_handoff else None,
+        'reward_features': ('per-episode hashed map/coordinate/quantized-screen novelty and bounded '
+                            'level-matched battle experience; base coordinate exploration disabled')
+                           if args.reward_features else None,
+        'battle_snapshot_exclusion': 'non-overworld states excluded' if args.battle_handoff else None,
+        'checkpoint_every_rollouts': args.checkpoint_every,
         'goal_exclusion': 'all final snapshots on goal map excluded' if args.goal_map_id is not None else None,
         'base_rewards': config['rewards'], 'rom_sha256': digest(rom), 'initial_sha256': digest(start),
         'eval_sha256': {label: digest(path) for label, path in eval_states},
-        'selection': 'highest and lowest original episode return among eligible completions in the last rollout',
+        'selection': ('highest and lowest episode return including optional reward features '
+                      'among eligible completions in the last rollout'),
         'initial_fallback': 'before first publication and on invalid/missing/corrupt snapshots',
         'eligibility': 'finite return, snapshot bytes, valid party count and battle flag; not proof of recoverability',
         'snapshot_updates': 'published at rollout boundary; adopted by each worker at its next reset',
         'evaluation': 'one deterministic episode per fixed save; not an independent success-rate estimate',
         'source_sha256': {str(p.relative_to(ROOT)): digest(p) for p in
             (ROOT / 'pokemon_game/adaptive_curriculum.py', ROOT / 'pokemon_game/curriculum_experiment.py',
+             ROOT / 'pokemon_game/battle_handoff.py', ROOT / 'pokemon_game/battle_env.py',
+             ROOT / 'pokemon_game/reward_features.py',
              ROOT / 'v2/red_gym_env_v2.py')}}
     (output / 'protocol.json').write_text(json.dumps(protocol, indent=2) + '\n')
     sys.path.insert(0, str(ROOT / 'v2'))
@@ -183,13 +221,16 @@ def run(args):
     env = None
     eval_envs = []
     try:
-        env = SubprocVecEnv([make_env(config, archive.directory, role, args.goal_map_id) for role in roles], start_method='forkserver')
+        env = SubprocVecEnv([make_env(config, archive.directory, role, args.goal_map_id, args.battle_handoff,
+                                      args.reward_features) for role in roles], start_method='forkserver')
         for label, path in eval_states:
             eval_config = {**config, 'init_state': str(path)}
-            eval_envs.append((label, make_env(eval_config, archive.directory, 'initial', args.goal_map_id)()))
+            eval_envs.append((label, make_env(eval_config, archive.directory, 'initial', args.goal_map_id,
+                                              args.battle_handoff, args.reward_features)()))
         model = PPO('MultiInputPolicy', env, n_steps=args.n_steps, batch_size=args.batch_size, n_epochs=1,
                     gamma=0.997, learning_rate=0.0003, ent_coef=0.01, seed=args.seed, device='cpu', verbose=0)
-        recorder = Recorder(output, archive, args.condition, eval_envs, args.max_steps, args.eval_every, started)
+        recorder = Recorder(output, archive, args.condition, eval_envs, args.max_steps, args.eval_every, started,
+                            checkpoint_every=args.checkpoint_every)
         model.learn(total_timesteps=protocol['total_timesteps'], callback=recorder)
         model.save(str(output / 'final_model'))
         (output / 'complete.json').write_text(json.dumps({'timesteps': model.num_timesteps,
@@ -216,6 +257,9 @@ def main():
     parser.add_argument('--max-steps', type=int, default=300)
     parser.add_argument('--eval-every', type=int, default=5)
     parser.add_argument('--goal-map-id', type=int, help='Optional fixed map goal; goal snapshots are excluded')
+    parser.add_argument('--battle-handoff', action='store_true', help='Use a separate heuristic for supported wild battles')
+    parser.add_argument('--reward-features', action='store_true', help='Use hashed novelty and level-matched experience rewards')
+    parser.add_argument('--checkpoint-every', type=int, default=0, help='Save every N completed PPO updates; 0 disables')
     run(parser.parse_args())
 
 

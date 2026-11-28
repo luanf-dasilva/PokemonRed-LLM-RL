@@ -63,16 +63,18 @@ def progress_info(memory):
 
 class SnapshotArchive:
     """Publish snapshots together through one atomic manifest replacement."""
-    def __init__(self, directory, excluded_goal_map=None):
+    def __init__(self, directory, excluded_goal_map=None, overworld_only=False):
         self.directory = Path(directory).resolve()
         self.directory.mkdir(parents=True, exist_ok=True)
         self.manifest = self.directory / 'current.json'
         self.excluded_goal_map = excluded_goal_map
+        self.overworld_only = overworld_only
 
     def publish(self, candidates, rollout):
         eligible = [candidate for candidate in candidates if candidate.get('eligible')
                     and isinstance(candidate.get('snapshot'), bytes)
                     and candidate['snapshot'] and math.isfinite(candidate['original_return'])
+                    and (not self.overworld_only or candidate.get('state', {}).get('mode') == 'overworld')
                     and (self.excluded_goal_map is None or
                          candidate.get('state', {}).get('map_id') != self.excluded_goal_map)]
         if not eligible:

@@ -168,7 +168,13 @@ def run(args):
         raise ValueError('Goal map ID must be a byte')
     if args.reward_features and not args.battle_handoff:
         raise ValueError('Experience reward requires --battle-handoff')
+    if args.teacher_initialize and args.teacher_checkpoint is None:
+        raise ValueError('--teacher-initialize requires --teacher-checkpoint')
+    if (args.teacher_interval < 1 or args.teacher_samples < 1 or args.teacher_batch_size < 1
+            or args.teacher_learning_rate <= 0):
+        raise ValueError('Invalid teacher imitation settings')
     output, start, rom = args.output.resolve(), args.start_state.resolve(), args.rom.resolve()
+    teacher_path = args.teacher_checkpoint.resolve(strict=True) if args.teacher_checkpoint else None
     if output.exists():
         raise FileExistsError(f'Choose a new output directory: {output}')
     eval_states = [('initial', start)] + [(f'heldout_{i}', p.resolve()) for i, p in enumerate(args.eval_state, 1)]
@@ -193,13 +199,21 @@ def run(args):
         'roles': roles, 'rollout_steps': args.n_steps, 'rollouts': args.rollouts,
         'total_timesteps': args.workers * args.n_steps * args.rollouts, 'batch_size': args.batch_size,
         'epochs': 1, 'gamma': 0.997, 'learning_rate': 0.0003, 'ent_coef': 0.01,
-        'episode_limit': args.max_steps, 'policy': 'MultiInputPolicy from scratch',
+        'episode_limit': args.max_steps,
+        'policy': ('MultiInputPolicy initialized from teacher weights with a fresh PPO optimizer'
+                   if teacher_path and args.teacher_initialize else 'MultiInputPolicy from scratch'),
         'goal_map_id': args.goal_map_id,
         'battle_handoff': 'first available legal move in supported wild battles' if args.battle_handoff else None,
         'reward_features': ('per-episode hashed map/coordinate/quantized-screen novelty and bounded '
                             'level-matched battle experience; base coordinate exploration disabled')
                            if args.reward_features else None,
         'battle_snapshot_exclusion': 'non-overworld states excluded' if args.battle_handoff else None,
+        'teacher': ({'checkpoint_name': teacher_path.name, 'checkpoint_sha256': digest(teacher_path),
+                     'initialize_policy_weights': args.teacher_initialize, 'interval_rollouts': args.teacher_interval,
+                     'samples_per_update': args.teacher_samples, 'batch_size': args.teacher_batch_size,
+                     'learning_rate': args.teacher_learning_rate,
+                     'labels': 'deterministic teacher actions on the latest learner PPO rollout',
+                     'behavior': 'stochastic learner PPO policy, not teacher actions'} if teacher_path else None),
         'checkpoint_every_rollouts': args.checkpoint_every,
         'goal_exclusion': 'all final snapshots on goal map excluded' if args.goal_map_id is not None else None,
         'base_rewards': config['rewards'], 'rom_sha256': digest(rom), 'initial_sha256': digest(start),
@@ -213,7 +227,7 @@ def run(args):
         'source_sha256': {str(p.relative_to(ROOT)): digest(p) for p in
             (ROOT / 'pokemon_game/adaptive_curriculum.py', ROOT / 'pokemon_game/curriculum_experiment.py',
              ROOT / 'pokemon_game/battle_handoff.py', ROOT / 'pokemon_game/battle_env.py',
-             ROOT / 'pokemon_game/reward_features.py',
+             ROOT / 'pokemon_game/reward_features.py', ROOT / 'pokemon_game/demonstrations/teacher_training.py',
              ROOT / 'v2/red_gym_env_v2.py')}}
     (output / 'protocol.json').write_text(json.dumps(protocol, indent=2) + '\n')
     sys.path.insert(0, str(ROOT / 'v2'))
@@ -227,8 +241,22 @@ def run(args):
             eval_config = {**config, 'init_state': str(path)}
             eval_envs.append((label, make_env(eval_config, archive.directory, 'initial', args.goal_map_id,
                                               args.battle_handoff, args.reward_features)()))
-        model = PPO('MultiInputPolicy', env, n_steps=args.n_steps, batch_size=args.batch_size, n_epochs=1,
-                    gamma=0.997, learning_rate=0.0003, ent_coef=0.01, seed=args.seed, device='cpu', verbose=0)
+        if teacher_path:
+            from pokemon_game.demonstrations.teacher_training import TeacherDistiller, TeacherGuidedPPO
+            model_class = TeacherGuidedPPO
+        else:
+            model_class = PPO
+        model = model_class('MultiInputPolicy', env, n_steps=args.n_steps, batch_size=args.batch_size, n_epochs=1,
+                            gamma=0.997, learning_rate=0.0003, ent_coef=0.01, seed=args.seed, device='cpu', verbose=0)
+        if teacher_path:
+            teacher = PPO.load(str(teacher_path), device='cpu')
+            distiller = TeacherDistiller(teacher, model, output, interval=args.teacher_interval,
+                                         samples=args.teacher_samples, batch_size=args.teacher_batch_size,
+                                         learning_rate=args.teacher_learning_rate)
+            if args.teacher_initialize:
+                model.policy.load_state_dict(teacher.policy.state_dict(), strict=True)
+            model.teacher_distiller = distiller
+            print(f'[Teacher] Loaded {teacher_path.name}; imitation every {args.teacher_interval} PPO rollouts.', flush=True)
         recorder = Recorder(output, archive, args.condition, eval_envs, args.max_steps, args.eval_every, started,
                             checkpoint_every=args.checkpoint_every)
         model.learn(total_timesteps=protocol['total_timesteps'], callback=recorder)
@@ -259,6 +287,12 @@ def main():
     parser.add_argument('--goal-map-id', type=int, help='Optional fixed map goal; goal snapshots are excluded')
     parser.add_argument('--battle-handoff', action='store_true', help='Use a separate heuristic for supported wild battles')
     parser.add_argument('--reward-features', action='store_true', help='Use hashed novelty and level-matched experience rewards')
+    parser.add_argument('--teacher-checkpoint', type=Path, help='Imitate this PPO policy on learner-visited states')
+    parser.add_argument('--teacher-initialize', action='store_true', help='Initialize learner weights from the teacher')
+    parser.add_argument('--teacher-interval', type=int, default=5, help='PPO rollouts per teacher imitation update')
+    parser.add_argument('--teacher-samples', type=int, default=2048, help='Maximum learner states per teacher update')
+    parser.add_argument('--teacher-batch-size', type=int, default=512)
+    parser.add_argument('--teacher-learning-rate', type=float, default=3e-5)
     parser.add_argument('--checkpoint-every', type=int, default=0, help='Save every N completed PPO updates; 0 disables')
     run(parser.parse_args())
 

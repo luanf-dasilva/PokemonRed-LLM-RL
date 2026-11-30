@@ -10,10 +10,10 @@ exploratory and are not entries in the controlled matrix.
 The reproducible historical training-code baseline is Git commit
 `518707bedf3ab9a7020e0ea2852ff8fc94a4a82f` on `feature/rag`. An isolated
 `git archive` of that exact commit passed 10 battle and memory tests using the
-current local virtual environment. This verifies a clean source baseline; it
-does **not** freeze the newly added scorecard, matrix generator or knowledge
-comparison, which remain uncommitted in the shared working tree. Those files
-need a reviewed clean candidate revision before controlled experiments.
+current local virtual environment. The controlled candidate, including the
+scorecard and runner integration, was committed separately as
+`d2f2df0ff3b4f047dd9c4caccdcdd8194d60052a`. See `status-20261130.md` for
+the remaining validation and thermal gates.
 
 At the start of this work, modified files were `pokemon_rag/memo_data.py`,
 `pokemon_rag/memo_train.py`, `tests/test_memo.py`, and
@@ -21,8 +21,9 @@ At the start of this work, modified files were `pokemon_rag/memo_data.py`,
 preparation, overfit and audit tools/results, the exploratory MeMo curriculum
 and queue, recovery tools, and their tests. They were preserved. This work adds
 the scorecard, proposed matrix, knowledge comparison and tests, and modifies
-`pokemon_rag/memo.py` plus the already-modified memory tests for an explicit
-untuned-model control. Nothing was silently committed.
+`pokemon_rag/memo.py` plus a separate controlled test for an explicit untuned
+model control. Only the controlled implementation and its tests were committed;
+the other changes were preserved.
 
 The manager's `experiment-inventory-snapshot.json` is a November 28 point-in-time
 record, not proof of current process status. Fresh checks on November 30 found:
@@ -172,13 +173,11 @@ cases, a verified embedding snapshot and model digest are still required.
 
 ## Launch blockers
 
-1. Select and review a clean candidate revision containing the scorecard and
-   runner integration; current uncommitted work is not one.
-2. Verify the full B0–B7 pipeline with eight 16,384-transition smoke tests;
-   pin source/dependencies, output destinations and restart rules.
-3. Confirm training and evaluation saves, ROM, teacher artifact and all hashes
+1. Verify the full B0–B7 pipeline with eight 16,384-transition smoke tests;
+   the implementation commit and required local artifact hashes are pinned.
+2. Confirm training and evaluation saves, ROM, teacher artifact and all hashes
    in the target runtime; complete independent knowledge-case review separately.
-4. Measure a resource/thermal policy against the still-active workload. The
+3. Measure a resource/thermal policy against the still-active workload. The
    one-second supervisor cannot guarantee an absolute temperature ceiling while
    other jobs are active. Establish appropriate stop/resume behavior before a
    competing controlled job. Exact resume is not required: interrupted screen

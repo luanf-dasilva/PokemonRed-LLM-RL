@@ -1,0 +1,11 @@
+{
+  "version": "early-game-states-v1",
+  "rom_sha256": "5ca7ba01642a3b27b0cc0b5349b52792795b62d3ed977e98a09390659af96b7b",
+  "checks": "Each save was loaded, decoded and observed in overworld mode after 60 no-input frames. This is a liveness check, not proof of recoverability or independence.",
+  "relationship": "The Oak's Lab and post-starter saves both contain a level-6 Squirtle and delivered parcel; their shared or separate gameplay history is not established. Do not treat saves as independent replicates.",
+  "states": [
+    {"id": "original", "path": "init.state", "sha256": "ef978b1668d2fad22a7b809a45fec37f3dd3fc5ef37d996f65b4ac93041afcb8", "expected_map_id": 38, "expected_mode": "overworld", "provenance": "Tracked repository initial save; earlier creation history not established."},
+    {"id": "oaks_lab", "path": "has_pokedex.state", "sha256": "210e08a72fd86d4f3fe40b80b68653c76131dd9d0e386d8147ab3d45a69f5380", "expected_map_id": 40, "expected_mode": "overworld", "provenance": "Tracked repository save; initial parcel and Pokédex flags already set."},
+    {"id": "pallet_post_starter", "path": "pokemon_game/data/cache-benchmark-20261127/pallet-post-starter.state", "sha256": "a140f411e0180c6b1ee0a29394a00b94ab0660ed287cbfc92be84dfaa9b09582", "expected_map_id": 0, "expected_mode": "overworld", "provenance": "Ignored benchmark artifact, derived from a source save; parcel and Pokédex flags already set. Preserve and distribute separately."}
+  ]
+}

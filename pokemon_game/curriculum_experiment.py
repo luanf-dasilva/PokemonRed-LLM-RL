@@ -96,7 +96,7 @@ def save_training_checkpoint(model, path, teacher_sha256):
 
 class Recorder(BaseCallback):
     def __init__(self, output, archive, condition, eval_envs, max_steps, eval_every, started, checkpoint_every=0,
-                 teacher_sha256=None):
+                 teacher_sha256=None, scorecard=None):
         super().__init__()
         self.output, self.archive, self.condition = output, archive, condition
         self.eval_envs, self.max_steps, self.eval_every = eval_envs, max_steps, eval_every
@@ -104,6 +104,7 @@ class Recorder(BaseCallback):
         self.completed = 0
         self.checkpoint_every = checkpoint_every
         self.teacher_sha256 = teacher_sha256
+        self.scorecard = scorecard
         self.battles = Counter()
         self.reward_totals = Counter()
         self.recent_returns = deque(maxlen=100)
@@ -111,21 +112,53 @@ class Recorder(BaseCallback):
         self.recorded_transitions = 0
         self.battle_frames = 0
 
-    def record_eval(self):
+    def record_eval(self, phase='unspecified'):
         for label, env in self.eval_envs:
+            if self.scorecard is not None:
+                from pokemon_game.controlled_scorecard import evaluate as evaluate_scorecard
+                result = evaluate_scorecard(self.model, env, self.scorecard['max_steps'], self.scorecard['lookups'])
+                spec = self.scorecard['saves'][label]
+                if (result['initial_state']['map_id'] != spec['expected_map_id']
+                        or result['initial_mode'] != spec['expected_mode']):
+                    raise ValueError(f"Unexpected scorecard start state: {spec['id']}")
+                name = ('final_model.zip' if phase == 'final' else
+                        f'ppo-rollout-{self.rollouts:04d}.zip'
+                        if phase == 'checkpoint' and self.checkpoint_every
+                        and self.rollouts % self.checkpoint_every == 0 else None)
+                entries = [('native', result, False)]
+                if self.scorecard.get('common_enabled'):
+                    common_env = self.scorecard['common_envs'].get(label)
+                    common_result = (evaluate_scorecard(self.model, common_env, self.scorecard['max_steps'],
+                                                       self.scorecard['lookups']) if common_env is not None else result)
+                    if (common_result['initial_state']['map_id'] != spec['expected_map_id']
+                            or common_result['initial_mode'] != spec['expected_mode']):
+                        raise ValueError(f"Unexpected common scorecard start state: {spec['id']}")
+                    entries.append(('common', common_result, common_env is None))
+                for mode, evaluation, reused in entries:
+                    append(self.output / 'scorecard.jsonl', {'version': self.scorecard['version'],
+                        'evaluation_mode': mode, 'reused_native_episode': reused,
+                        'phase': phase, 'checkpoint': name, 'timesteps': self.num_timesteps,
+                        'completed_rollouts': self.rollouts, 'save_id': spec['id'],
+                        'save_sha256': spec['sha256'], 'manifest_sha256': self.scorecard['manifest_sha256'], **evaluation})
+                failures = [(mode, evaluation['error']) for mode, evaluation, _ in entries if evaluation['error']]
+                if failures:
+                    raise RuntimeError(f"Scorecard failed for {spec['id']}: {failures}")
+                print(f"[Scorecard] {phase} {spec['id']}: {result['world_policy_transitions']} transitions, "
+                      f"truncation={result['truncation_reason']}, error={result['error']}", flush=True)
+                continue
             result = evaluate(self.model, env, self.max_steps)
             append(self.output / 'evaluation.jsonl', {'timesteps': self.num_timesteps, 'save': label,
                 'elapsed_wall_seconds': time.perf_counter() - self.started, **result})
 
     def _on_training_start(self):
-        self.record_eval()
+        self.record_eval('initial')
 
     def _on_rollout_start(self):
         if self.checkpoint_every and self.rollouts and self.rollouts % self.checkpoint_every == 0:
             save_training_checkpoint(self.model, self.output / f'ppo-rollout-{self.rollouts:04d}', self.teacher_sha256)
             print(f'Checkpoint saved after {self.rollouts} completed PPO updates.', flush=True)
         if self.rollouts and self.rollouts % self.eval_every == 0:
-            self.record_eval()
+            self.record_eval('checkpoint')
 
     def _on_step(self):
         for info in self.locals['infos']:
@@ -169,7 +202,7 @@ class Recorder(BaseCallback):
               f'battle outcomes {dict(self.battles)}; {time.perf_counter() - self.started:.1f}s elapsed', flush=True)
 
     def _on_training_end(self):
-        self.record_eval()
+        self.record_eval('final')
 
 
 def run(args):
@@ -177,10 +210,15 @@ def run(args):
         raise ValueError('Workers must be a multiple of four; rollout limits must be positive')
     if args.batch_size < 2 or args.workers * args.n_steps % args.batch_size:
         raise ValueError('Batch size must divide the rollout size')
-    if args.max_steps < 1 or args.eval_every < 1 or args.checkpoint_every < 0:
+    scorecard_max_steps = getattr(args, 'scorecard_max_steps', 300)
+    scorecard_manifest = getattr(args, 'scorecard_manifest', None)
+    scorecard_common = getattr(args, 'scorecard_common', False)
+    if args.max_steps < 1 or args.eval_every < 1 or args.checkpoint_every < 0 or scorecard_max_steps < 1:
         raise ValueError('Invalid episode or evaluation interval')
     if args.goal_map_id is not None and not 0 <= args.goal_map_id <= 255:
         raise ValueError('Goal map ID must be a byte')
+    if scorecard_common and not scorecard_manifest:
+        raise ValueError('--scorecard-common requires --scorecard-manifest')
     if args.reward_features and not args.battle_handoff:
         raise ValueError('Experience reward requires --battle-handoff')
     if args.teacher_initialize and args.teacher_checkpoint is None:
@@ -197,6 +235,23 @@ def run(args):
     eval_states = [('initial', start)] + [(f'heldout_{i}', p.resolve()) for i, p in enumerate(args.eval_state, 1)]
     if any(digest(path) == digest(start) for _, path in eval_states[1:]):
         raise ValueError('Held-out save must differ from the initial save')
+    scorecard = None
+    if scorecard_manifest:
+        from pokemon_game.controlled_scorecard import VERSION as SCORECARD_VERSION, validate_inputs
+        from pokemon_game.state_encoder import load_lookups
+        manifest_path = scorecard_manifest.resolve(strict=True)
+        manifest = json.loads(manifest_path.read_text())
+        validate_inputs(manifest, rom)
+        by_hash = {spec['sha256']: spec for spec in manifest['states']}
+        if len(by_hash) != len(manifest['states']) or {digest(path) for _, path in eval_states} != set(by_hash):
+            raise ValueError('Evaluation saves must match the scorecard manifest exactly')
+        if len(eval_states) != len(by_hash):
+            raise ValueError('Scorecard saves must each be supplied exactly once')
+        scorecard = {'version': SCORECARD_VERSION, 'manifest_sha256': digest(manifest_path),
+            'max_steps': scorecard_max_steps, 'lookups': load_lookups(
+                ROOT / 'pokemon_rag/data/pret-pokered/processed/lookups.json'),
+            'saves': {label: by_hash[digest(path)] for label, path in eval_states},
+            'common_enabled': scorecard_common, 'common_envs': {}}
     output.mkdir(parents=True)
     archive = SnapshotArchive(output / 'archive', excluded_goal_map=args.goal_map_id,
                               overworld_only=args.battle_handoff)
@@ -234,6 +289,12 @@ def run(args):
                                 'deterministic teacher actions on the latest learner PPO rollout'),
                      'behavior': 'stochastic learner PPO policy, not teacher actions'} if teacher_path else None),
         'checkpoint_every_rollouts': args.checkpoint_every,
+        'scorecard': ({'version': scorecard['version'], 'manifest_sha256': scorecard['manifest_sha256'],
+                       'max_steps': scorecard['max_steps'], 'frequency_rollouts': args.eval_every,
+                       'policy': 'deterministic', 'saves': scorecard['saves'],
+                       'common_enabled': scorecard_common,
+                       'common_environment': 'wild battle handoff and reward features' if scorecard_common else None}
+                       if scorecard else None),
         'goal_exclusion': 'all final snapshots on goal map excluded' if args.goal_map_id is not None else None,
         'base_rewards': config['rewards'], 'rom_sha256': digest(rom), 'initial_sha256': digest(start),
         'eval_sha256': {label: digest(path) for label, path in eval_states},
@@ -248,18 +309,29 @@ def run(args):
              ROOT / 'pokemon_game/battle_handoff.py', ROOT / 'pokemon_game/battle_env.py',
              ROOT / 'pokemon_game/reward_features.py', ROOT / 'pokemon_game/demonstrations/teacher_training.py',
              ROOT / 'v2/red_gym_env_v2.py')}}
+    if scorecard is not None:
+        for path in (ROOT / 'pokemon_game/controlled_scorecard.py', ROOT / 'pokemon_game/controlled_milestones.py',
+                     ROOT / 'pokemon_game/state_encoder.py', ROOT / 'pokemon_rag/data/pret-pokered/processed/lookups.json'):
+            protocol['source_sha256'][str(path.relative_to(ROOT))] = digest(path)
     (output / 'protocol.json').write_text(json.dumps(protocol, indent=2) + '\n')
     sys.path.insert(0, str(ROOT / 'v2'))
     os.chdir(ROOT / 'v2')
     env = None
     eval_envs = []
+    common_eval_envs = []
     try:
         env = SubprocVecEnv([make_env(config, archive.directory, role, args.goal_map_id, args.battle_handoff,
                                       args.reward_features) for role in roles], start_method='forkserver')
         for label, path in eval_states:
-            eval_config = {**config, 'init_state': str(path)}
+            eval_config = {**config, 'init_state': str(path),
+                           'max_steps': scorecard['max_steps'] if scorecard else args.max_steps}
             eval_envs.append((label, make_env(eval_config, archive.directory, 'initial', args.goal_map_id,
                                               args.battle_handoff, args.reward_features)()))
+            if scorecard_common and not (args.battle_handoff and args.reward_features):
+                common_config = {**eval_config, 'explore_weight': 0}
+                common_env = make_env(common_config, archive.directory, 'initial', args.goal_map_id, True, True)()
+                scorecard['common_envs'][label] = common_env
+                common_eval_envs.append(common_env)
         if teacher_path and not args.teacher_no_imitation:
             from pokemon_game.demonstrations.teacher_training import TeacherGuidedPPO
             model_class = TeacherGuidedPPO
@@ -281,13 +353,16 @@ def run(args):
                 print(f'[Teacher] Initialized from {teacher_path.name}; periodic imitation disabled.', flush=True)
                 del teacher
         recorder = Recorder(output, archive, args.condition, eval_envs, args.max_steps, args.eval_every, started,
-                            checkpoint_every=args.checkpoint_every, teacher_sha256=digest(teacher_path) if teacher_path else None)
+                            checkpoint_every=args.checkpoint_every, teacher_sha256=digest(teacher_path) if teacher_path else None,
+                            scorecard=scorecard)
         model.learn(total_timesteps=protocol['total_timesteps'], callback=recorder)
         save_training_checkpoint(model, output / 'final_model', digest(teacher_path) if teacher_path else None)
         (output / 'complete.json').write_text(json.dumps({'timesteps': model.num_timesteps,
             'wall_seconds': time.perf_counter() - started}, indent=2) + '\n')
     finally:
         for _, eval_env in eval_envs:
+            eval_env.close()
+        for eval_env in common_eval_envs:
             eval_env.close()
         if env is not None:
             env.close()
@@ -318,6 +393,9 @@ def main():
     parser.add_argument('--teacher-batch-size', type=int, default=512)
     parser.add_argument('--teacher-learning-rate', type=float, default=3e-5)
     parser.add_argument('--checkpoint-every', type=int, default=0, help='Save every N completed PPO updates; 0 disables')
+    parser.add_argument('--scorecard-manifest', type=Path, help='Pinned fixed-save scorecard manifest')
+    parser.add_argument('--scorecard-max-steps', type=int, default=300, help='Evaluation horizon in policy transitions')
+    parser.add_argument('--scorecard-common', action='store_true', help='Also score every save in the common battle/reward environment')
     run(parser.parse_args())
 
 

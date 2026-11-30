@@ -20,11 +20,14 @@ class Questions(BaseModel):
 class MemoryModel:
     """Load a locally trained, dedicated memory checkpoint once per instance."""
     def __init__(self, path, device='cpu', max_new_tokens=128):
-        from transformers import AutoModelForCausalLM, AutoTokenizer
         self.path = Path(path).resolve(strict=True)
         manifest = json.loads((self.path / 'memo_manifest.json').read_text())
         if manifest.get('format') != 'pokemon-memo-v1':
             raise ValueError('Not a trained Pokémon memory checkpoint')
+        self._load(manifest, device, max_new_tokens)
+
+    def _load(self, manifest, device, max_new_tokens):
+        from transformers import AutoModelForCausalLM, AutoTokenizer
         if device == 'cuda' and not torch.cuda.is_available():
             raise RuntimeError('CUDA is unavailable')
         if max_new_tokens < 1:
@@ -47,6 +50,21 @@ class MemoryModel:
             output = self.model.generate(inputs, max_new_tokens=self.max_new_tokens, do_sample=False,
                                          pad_token_id=self.tokenizer.eos_token_id)
         return self.tokenizer.decode(output[0, inputs.shape[-1]:], skip_special_tokens=True).strip()
+
+
+class UntunedMemoryModel(MemoryModel):
+    """Explicit local base-model control using the identical memory prompt/decoding.
+
+    Refuse checkpoints bearing the project's training manifest. Callers still
+    must verify and pin the base weights' provenance; absence of a manifest alone
+    cannot prove that arbitrary weights are untuned.
+    """
+    def __init__(self, path, device='cpu', max_new_tokens=128):
+        self.path = Path(path).resolve(strict=True)
+        if (self.path / 'memo_manifest.json').exists():
+            raise ValueError('Untuned control cannot load a MeMo training checkpoint')
+        self._load({'format': 'untuned-local-base', 'source': str(self.path),
+                    'provenance': 'caller must verify and hash base weights'}, device, max_new_tokens)
 
 
 class MemoPlanner:

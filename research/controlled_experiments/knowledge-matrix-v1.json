@@ -1,0 +1,21 @@
+{
+  "version": "knowledge-matrix-v1",
+  "status": "approved research design; expanded conditions and independent reviewed cases not yet validated",
+  "corpora": {
+    "original": {"path": "pokemon_rag/data/expanded-bulbapedia-clean", "identity": "existing generation-I-filtered walkthrough/curated corpus; preserve unchanged"},
+    "expanded": {"identity": "separately versioned Red-specific geography, mechanics, moves, trainers, encounters, items, and progression from pinned pret/pokered and complementary sources", "status": "separate local canonical corpus work exists; review, provenance and publication into a frozen experiment manifest are pending"}
+  },
+  "conditions": [
+    {"id":"K0", "backend":"executive_only", "corpus":null},
+    {"id":"K1", "backend":"dense_rag", "corpus":"original"},
+    {"id":"K2", "backend":"multi_query_rag", "corpus":"original"},
+    {"id":"K3", "backend":"untuned_memory", "corpus":null},
+    {"id":"K4", "backend":"trained_memory", "corpus":"original"},
+    {"id":"K5", "backend":"dense_rag", "corpus":"expanded"},
+    {"id":"K6", "backend":"hybrid_rag", "corpus":"expanded"},
+    {"id":"K7", "backend":"trained_memory", "corpus":"expanded"},
+    {"id":"K8", "backend":"memory_plus_rag", "corpus":"expanded"}
+  ],
+  "controls": ["Use the same executive, states, objective and fixed questions across conditions.", "Pin corpus and index hashes, model weights, datasets, prompt and generation settings.", "Record context costs and end-to-end executive latency separately.", "Memory answers are unverified model outputs, not source citations.", "Independently review held-out cases and check overlap with each training set before reporting results."],
+  "limitations": ["Existing five-condition runner implements only K0–K4; K5–K8 require version-specific integration and evaluation.", "Automatically extracted source data and model-generated reflections are not necessarily verified facts.", "Memory-guided gameplay remains blocked until separate factual and state-conditioned planner validation."]
+}

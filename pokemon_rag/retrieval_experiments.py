@@ -14,6 +14,10 @@ def generation_one_verified(document):
             or document.get("game") != "Pokémon Red and Blue"):
         return False
     scope = document.get("scope")
+    if document.get("site") == "pret" and scope == "pinned pret Gen I Red disassembly":
+        return document.get("version") == "red" and bool(document.get("source_revision"))
+    if document.get("site") == "pokeapi" and scope == "pokeapi red-blue level-up learnset":
+        return document.get("version") == "red" and bool(document.get("source_revision"))
     if document.get("site") == "bulbapedia" and scope == "generation I walkthrough":
         return True
     return (document.get("site") == "curated"

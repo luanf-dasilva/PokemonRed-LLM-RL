@@ -460,6 +460,107 @@ citations. They validate references within the trace, not whether the answer
 is true. A trained checkpoint, factual review and a controlled evaluation are
 required before drawing conclusions or relying on the memory for gameplay.
 
+## Expanded Pokémon Red knowledge corpus
+
+A separate canonical corpus can be built from a pinned pret/pokered snapshot,
+the Red/Blue walkthrough, curated story facts, and optional PokéAPI snapshots.
+The build does not overwrite the original corpus, FAISS index, or MeMo models.
+Each canonical record carries a stable ID, Red/Gen I scope, source URL,
+revision or snapshot hash, content hash, and verification status. The
+disassembly parser checks the previously pinned source hashes and resolves
+Red/Blue encounter conditionals before extracting facts. Its automatically
+parsed status is not a claim of independent gameplay verification.
+
+The local corpus built on 2026-11-30 is at
+`pokemon_rag/data/canonical-red-1982c0c7-v4-20261130/`. It contains 1,555
+records, 3,104 deterministic training questions, and 1,635 MiniLM chunks.
+This includes 151 species, 165 moves, 151 disassembly learnsets, 391 trainer
+party entries, 82 explicit type matchups, 78 map connections, 57 land/water
+encounter tables, 97 item price entries, all 17 available walkthrough parts,
+and 151 filtered PokéAPI learnset snapshots. Trainer party entries describe
+data tables; they do not by themselves prove an encounter is reachable.
+
+The 152 extracted candidate HTML tables are in `tables-for-review.jsonl`.
+Their rows, headers and span metadata are preserved, but the tables have not
+been resolved into version-specific facts and are excluded from training and
+retrieval. StrategyWiki returned HTTP 403 during acquisition and was not
+included. Map connections do not establish reachability, the map export omits
+warps, and wild tables do not cover fishing or static encounters. Item price
+entries do not establish shop availability. Base power and nominal accuracy
+may not describe actual move outcomes. Curated progression facts and prose
+remain source-attributed but need independent review.
+
+With the source snapshot and cached walkthrough already present, rebuild to a
+**new** directory from the repository root:
+
+```sh
+# Optional: obtain cached API snapshots, with a pause between requests.
+python -m pokemon_rag.knowledge.pokeapi --output pokemon_rag/data/pokeapi-new
+
+python -m pokemon_rag.knowledge.build \
+  --source-dir pokemon_rag/data/pret-pokered-full-1982c0c7 \
+  --legacy-sections pokemon_rag/data/full-walkthrough-attempt-20261130/sections.json \
+  --pokeapi-dir pokemon_rag/data/pokeapi-new \
+  --output pokemon_rag/data/canonical-red-new
+python -m pokemon_rag.build_index --data-dir pokemon_rag/data/canonical-red-new
+```
+
+`--pokeapi-dir` is optional. Only explicit `red-blue` level-up move entries
+are imported; modern stats and types are not used as Generation I values.
+The local [PokéAPI audit](pokemon_rag/data/canonical-red-1982c0c7-v4-20261130/pokeapi-audit.json)
+compares level-up entries against the disassembly; it reports one apparent
+name difference, Hi Jump Kick versus High Jump Kick, for review. Level-one,
+TM/HM, evolution and starting-move equivalence are not assessed by that audit.
+
+The `reflections.jsonl` file can be passed directly to
+`pokemon_rag.memo_train --dataset`. Its deterministic questions cover the
+structured facts, not all walkthrough or PokéAPI prose. Human review and
+independently written, held-out evaluation are still needed before memory
+training is treated as reliable.
+
+Search the new index with the existing dense method or optional hybrid search:
+
+```sh
+python -m pokemon_rag.knowledge.search 'What Pokémon does Brock use?' \
+  --data-dir pokemon_rag/data/canonical-red-1982c0c7-v4-20261130 --method hybrid
+```
+
+Use `--method dense` for the traditional comparison; `--expand-links` enables
+bounded exploration of the canonical entity links. In the planner, select
+`--backend rag --rag-retrieval hybrid --index-path PATH` to use hybrid RAG,
+or `--rag-retrieval dense` for the original dense method. This does not alter
+the live PPO run or train a new memory model. The entity store is available as
+`pokemon_rag.knowledge.relationships.KnowledgeStore` for tools to query;
+it has not been integrated into the battle controller.
+
+The small [retrieval development set](research/pokered/canonical-retrieval-cases.json)
+has eight independently phrased, record-labelled questions. On this build,
+dense and hybrid each found the labelled record in the top four for 7/8 cases;
+MRR@4 was 0.688 and 0.729 respectively. This checks retrieval only and is not
+evidence of factual answer accuracy, battle ability, or generalization.
+
+`pokemon_rag/data/canonical-red-v1` is a separate integrity-checked snapshot
+of that build. Its `freeze.json` records hashes and the fact that the working
+tree was dirty when it was created; the snapshot also contains copies of the
+corpus-generation source files. The [QA audit](research/pokered/canonical-red-v1-qa-audit.md)
+reports source checks, composition and review limitations. A
+[40-question early-game benchmark draft](research/pokered/knowledge-benchmark-draft-v1.md)
+and a 14-example relational/abstention candidate set still require independent
+review and leakage checks before use for training or evaluation.
+
+The separate `pokemon_rag/data/canonical-red-warp-overlay-v1` contains 559
+warps with source-defined destinations, 244 `LAST_MAP` warps, and two other
+unresolved destination indexes. It is not merged into the frozen corpus or
+used by navigation. A source-defined warp can still be blocked or modified by
+game scripts. The draft [early story rules](research/pokered/early-story-rules-draft.json)
+likewise need independent review and emulator checks before use by an agent.
+
+For a future matched memory experiment, `memo_train --epochs 5 --save-epochs
+1 3 5` saves inference checkpoints from the same training trajectory. The
+checkpoints do not include optimizer or random state for exact resumption. Do
+not start the full comparison until the dataset and held-out benchmark are
+reviewed and the precision diagnostic has been assessed.
+
 PPO training optionally accepts a fixed graph potential via a top-level YAML
 section (use an absolute path to the graph generated above):
 

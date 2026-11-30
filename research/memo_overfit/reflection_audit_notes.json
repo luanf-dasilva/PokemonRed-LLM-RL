@@ -1,0 +1,19 @@
+{
+  "dataset": "pokemon_rag/data/memo/full-preparation-20261128/reflections.jsonl",
+  "method": "Source-linked inspection of selected rows in a reproducible 32-row sample. Assessments are partial and are not an accuracy estimate for all 437 rows.",
+  "reviewed_examples": [
+    {"line": 21, "assessment": "supported", "note": "The source identifies Oak's grandson as the rival."},
+    {"line": 51, "assessment": "context_dependent", "note": "Oak is absent at that specific early story moment; the question and answer omit the timing."},
+    {"line": 112, "assessment": "context_dependent", "note": "The question omits which city's academy; the source is about Viridian City."},
+    {"line": 145, "assessment": "supported", "note": "The source identifies Viridian Forest on Route 2."},
+    {"line": 156, "assessment": "context_dependent", "note": "The question omits that the southeast dead end is in Viridian Forest."},
+    {"line": 208, "assessment": "context_dependent", "note": "The question omits the Mt. Moon location and which Team Rocket Grunt."},
+    {"line": 216, "assessment": "unsupported", "note": "The source lists collectible items; it does not say a Rare Candy is required to battle Trainers."},
+    {"line": 249, "assessment": "context_dependent", "note": "The question omits Cerulean City and the story stage."},
+    {"line": 273, "assessment": "conditional", "note": "The passage supports Pidgeotto and names this Rival Battle 3, but the Route 22 rival battle can be skipped, so the ordinal is not universal."},
+    {"line": 317, "assessment": "supported", "note": "The source identifies Route 6 as the Underground Path exit."},
+    {"line": 374, "assessment": "unsupported_location", "note": "The source section is S.S. Anne B1F; the question incorrectly specifies the first floor."},
+    {"line": 415, "assessment": "supported", "note": "The source names the Viridian Poké Mart as the parcel location."},
+    {"line": 425, "assessment": "supported", "note": "The curated source explicitly records both the Pokédex and northward progress."}
+  ]
+}

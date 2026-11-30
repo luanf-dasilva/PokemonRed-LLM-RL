@@ -55,29 +55,60 @@ def main():
     parser.add_argument('--base-model', required=True, help='Local HF causal model directory or cached model ID')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epochs', type=int, default=3)
+    parser.add_argument('--save-epochs', type=int, nargs='+', default=[],
+                        help='Save inference checkpoints at selected epochs of this one training trajectory')
     parser.add_argument('--learning-rate', type=float, default=2e-5)
     parser.add_argument('--max-length', type=int, default=1024)
     parser.add_argument('--device', choices=('cpu', 'cuda'), default='cpu')
+    parser.add_argument('--dtype', choices=('float32', 'bfloat16'), default='float32',
+                        help='Model and optimizer precision; bfloat16 requires a supported CUDA GPU')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--allow-download', action='store_true', help='Allow Hugging Face to download the base model')
     args = parser.parse_args()
     if args.epochs < 1 or args.max_length < 2 or not math.isfinite(args.learning_rate) or args.learning_rate <= 0:
         parser.error('epochs, max-length and learning-rate must be positive')
+    if len(set(args.save_epochs)) != len(args.save_epochs) or any(epoch < 1 or epoch > args.epochs for epoch in args.save_epochs):
+        parser.error('--save-epochs must contain distinct epochs between 1 and --epochs')
     if args.output.exists():
         raise FileExistsError(args.output)
     if args.device == 'cuda' and not torch.cuda.is_available():
         raise RuntimeError('CUDA is unavailable; use --device cpu or configure CUDA')
+    if args.dtype == 'bfloat16' and (args.device != 'cuda' or not torch.cuda.is_bf16_supported()):
+        raise RuntimeError('bfloat16 requires a CUDA GPU with bfloat16 support')
     from transformers import AutoModelForCausalLM, AutoTokenizer
     examples = load_examples(args.dataset)
     tokenizer = AutoTokenizer.from_pretrained(args.base_model, local_files_only=not args.allow_download)
     encoded = [encode_example(tokenizer, q, a, args.max_length) for q, a in examples]
     torch.manual_seed(args.seed)
     randomizer = random.Random(args.seed)
-    model = AutoModelForCausalLM.from_pretrained(args.base_model, local_files_only=not args.allow_download)
+    dtype = torch.bfloat16 if args.dtype == 'bfloat16' else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(args.base_model, local_files_only=not args.allow_download,
+                                                  dtype=dtype)
     model.to(args.device)
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     losses = []
+    dataset_sha256 = hashlib.sha256(args.dataset.read_bytes()).hexdigest()
+    if args.save_epochs:
+        args.output.mkdir(parents=True, exist_ok=False)
+
+    def manifest_for(epochs):
+        return {'format': 'pokemon-memo-v1', 'base_model': args.base_model,
+                'dataset_sha256': dataset_sha256,
+                'examples': len(examples), 'epochs': epochs, 'learning_rate': args.learning_rate,
+                'max_length': args.max_length, 'seed': args.seed, 'dtype': args.dtype,
+                'mean_loss_by_epoch': losses[:epochs],
+                'training': 'full supervised fine-tuning; answer-token loss only',
+                'limitations': ['Generated reflections require factual review.',
+                                'This checkpoint is not evaluated merely because training completed.',
+                                'Optimizer and RNG state are not stored; exact training resumption is unsupported.']}
+
+    def save_checkpoint(path, epochs):
+        path.mkdir(parents=True, exist_ok=False)
+        model.save_pretrained(path)
+        tokenizer.save_pretrained(path)
+        (path / 'memo_manifest.json').write_text(json.dumps(manifest_for(epochs), indent=2) + '\n')
+
     for epoch in range(args.epochs):
         order = list(range(len(encoded)))
         randomizer.shuffle(order)
@@ -94,17 +125,13 @@ def main():
             total += float(loss.detach())
         losses.append(total / len(order))
         print(f'Epoch {epoch + 1}/{args.epochs}: mean answer loss {losses[-1]:.4f}', flush=True)
-    args.output.mkdir(parents=True, exist_ok=False)
+        if epoch + 1 in args.save_epochs:
+            save_checkpoint(args.output / f'epoch-{epoch + 1:02d}', epoch + 1)
+    if not args.save_epochs:
+        args.output.mkdir(parents=True, exist_ok=False)
     model.save_pretrained(args.output)
     tokenizer.save_pretrained(args.output)
-    manifest = {'format': 'pokemon-memo-v1', 'base_model': args.base_model,
-                'dataset_sha256': hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
-                'examples': len(examples), 'epochs': args.epochs, 'learning_rate': args.learning_rate,
-                'max_length': args.max_length, 'seed': args.seed, 'mean_loss_by_epoch': losses,
-                'training': 'full supervised fine-tuning; answer-token loss only',
-                'limitations': ['Generated reflections require factual review.',
-                                'This checkpoint is not evaluated merely because training completed.']}
-    (args.output / 'memo_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (args.output / 'memo_manifest.json').write_text(json.dumps(manifest_for(args.epochs), indent=2) + '\n')
 
 
 if __name__ == '__main__':

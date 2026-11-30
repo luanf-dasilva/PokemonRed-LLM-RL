@@ -25,6 +25,30 @@ class MemoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'max-length'):
             encode_example(Tokenizer(), 'question', 'answer', 4)
 
+    def test_bfloat16_training_requires_supported_cuda(self):
+        from pokemon_rag import memo_train
+        args = ['memo_train', '--dataset', 'unused', '--base-model', 'unused', '--output', 'unused-output',
+                '--device', 'cpu', '--dtype', 'bfloat16']
+        with patch('sys.argv', args), self.assertRaisesRegex(RuntimeError, 'requires a CUDA GPU'):
+            memo_train.main()
+
+    def test_pilot_model_store_uses_separate_manifest_and_blob_links(self):
+        from pokemon_rag.memo_pilot import create_model_store
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / 'source', Path(directory) / 'target'
+            path = source / 'manifests/registry.ollama.ai/library/qwen3.5/4b-q4_K_M'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({'config': {'digest': 'sha256:abc'},
+                                        'layers': [{'digest': 'sha256:def'}]}))
+            (source / 'blobs').mkdir()
+            (source / 'blobs/sha256-abc').write_bytes(b'config')
+            (source / 'blobs/sha256-def').write_bytes(b'model')
+            create_model_store(source, target)
+            self.assertEqual((target / 'blobs/sha256-def').read_bytes(), b'model')
+            self.assertTrue((target / 'blobs/sha256-def').is_symlink())
+            self.assertEqual(json.loads((target / path.relative_to(source)).read_text()),
+                             json.loads(path.read_text()))
+
     def test_synthesis_preserves_provenance_and_omits_non_gen_one(self):
         chunk = {'id': 'c1', 'section': 'Lab', 'text': 'Oak gives a starter.', 'part': 1,
                  'source': 'https://example.test', 'game': 'Pokémon Red and Blue', 'generation': 1,
@@ -81,7 +105,7 @@ class MemoTests(unittest.TestCase):
     def test_train_and_reload_tiny_causal_model(self):
         from tokenizers import Tokenizer, models, pre_tokenizers
         from transformers import GPT2Config, GPT2LMHeadModel, PreTrainedTokenizerFast
-        from pokemon_rag.memo import MemoryModel
+        from pokemon_rag.memo import MemoryModel, UntunedMemoryModel
         from pokemon_rag import memo_train
         vocabulary = {'[UNK]': 0, '[EOS]': 1, 'user': 2, 'assistant': 3, 'system': 4,
                       'Where': 5, 'Oak': 6, 'Pallet': 7, '?': 8, '.': 9}
@@ -98,6 +122,11 @@ class MemoTests(unittest.TestCase):
             initial = GPT2LMHeadModel(GPT2Config(vocab_size=len(vocabulary), n_positions=128,
                                                   n_embd=16, n_layer=1, n_head=2, bos_token_id=1, eos_token_id=1))
             initial.save_pretrained(base)
+            untuned = UntunedMemoryModel(base, max_new_tokens=3)
+            self.assertEqual(untuned.manifest['format'], 'untuned-local-base')
+            self.assertTrue(torch.equal(initial.get_input_embeddings().weight,
+                                        untuned.model.get_input_embeddings().weight))
+            self.assertIsInstance(untuned.answer('Where Oak ?'), str)
             data = directory / 'qa.jsonl'
             data.write_text(json.dumps({'question': 'Where Oak ?', 'answer': 'Pallet .'}) + '\n')
             args = ['memo_train', '--dataset', str(data), '--base-model', str(base), '--output', str(output),
@@ -105,6 +134,8 @@ class MemoTests(unittest.TestCase):
             with patch('sys.argv', args):
                 memo_train.main()
             memory = MemoryModel(output, max_new_tokens=3)
+            with self.assertRaisesRegex(ValueError, 'cannot load'):
+                UntunedMemoryModel(output)
             self.assertEqual(memory.manifest['examples'], 1)
             self.assertFalse(torch.equal(initial.get_input_embeddings().weight,
                                          memory.model.get_input_embeddings().weight))

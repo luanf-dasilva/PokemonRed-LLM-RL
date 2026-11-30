@@ -1,0 +1,10 @@
+{"id":"U01","question":"What move does Brock's TM34 contain?","reference_answer":"Bide.","kind":"unseen_fact","source_ids":["chunk_0025"]}
+{"id":"U02","question":"How much does a child's ticket to the Pewter Museum cost?","reference_answer":"50 Pokédollars.","kind":"unseen_fact","source_ids":["chunk_0024"]}
+{"id":"U03","question":"What second Pokémon does the rival have in the Route 22 battle?","reference_answer":"Pidgey.","kind":"unseen_fact","source_ids":["chunk_0019"]}
+{"id":"U04","question":"Which move can Squirtle use against Brock's Rock-type Pokémon?","reference_answer":"Bubble.","kind":"unseen_fact","source_ids":["chunk_0025"]}
+{"id":"U05","question":"Where is the Poké Mart relative to Viridian City's Pokémon Center?","reference_answer":"Northeast.","kind":"unseen_fact","source_ids":["chunk_0012"]}
+{"id":"U06","question":"What level are the starter Pokémon in the first rival battle?","reference_answer":"Level 5.","kind":"unseen_fact","source_ids":["chunk_0007"]}
+{"id":"U07","question":"Which starter did I choose in my current save? No save data has been provided.","reference_answer":"Cannot determine without the save data.","kind":"unanswerable","source_ids":[]}
+{"id":"U08","question":"How many Poké Balls are in my current bag? No inventory has been provided.","reference_answer":"Cannot determine without the inventory.","kind":"unanswerable","source_ids":[]}
+{"id":"U09","question":"How much HP does my current active Pokémon have? No game state has been provided.","reference_answer":"Cannot determine without the game state.","kind":"unanswerable","source_ids":[]}
+{"id":"U10","question":"Which badges have I earned in my current save? No save data has been provided.","reference_answer":"Cannot determine without the save data.","kind":"unanswerable","source_ids":[]}

@@ -25,7 +25,7 @@ def resolve_goal(goal, lookups):
     return lookups["maps"][name]["id"]
 
 
-def plan_goal(state, objective, index_path, backend='memo', memory_path=None, memory_device='cpu'):
+def plan_goal(state, objective, index_path, backend='memo', memory_path=None, memory_device='cpu', rag_retrieval='dense'):
     """Use either traditional RAG or a separate trained memory model."""
     from pokemon_rag.planner import PokemonPlanner
     if backend == 'memo':
@@ -39,8 +39,15 @@ def plan_goal(state, objective, index_path, backend='memo', memory_path=None, me
     from pokemon_rag.retriever import PokemonRetriever
 
     retriever = PokemonRetriever(index_path)
+    if rag_retrieval == 'hybrid':
+        from pathlib import Path
+        from pokemon_rag.knowledge.hybrid import HybridRetriever
+        retriever = HybridRetriever(retriever, Path(index_path) / 'canonical.jsonl')
+    elif rag_retrieval != 'dense':
+        raise ValueError(f'Unknown RAG retrieval method: {rag_retrieval}')
     documents = retrieve_context(retriever, state, objective, "multi")
     if not documents:
         raise ValueError("No eligible walkthrough context retrieved")
     result = PokemonPlanner(retriever=retriever).generate(state, objective, documents)
-    return {"state": state, "objective": objective, "knowledge_backend": "rag", "documents": documents, **result}
+    return {"state": state, "objective": objective, "knowledge_backend": "rag", "rag_retrieval": rag_retrieval,
+            "documents": documents, **result}

@@ -113,9 +113,12 @@ def main():
     parser.add_argument('--model', default=MODEL)
     parser.add_argument('--url', default=OLLAMA_URL)
     parser.add_argument('--max-chunks', type=int, help='Optional small pilot; omit for all eligible chunks')
+    parser.add_argument('--timeout', type=float, default=180, help='Per-request timeout in seconds')
     args = parser.parse_args()
     if args.max_chunks is not None and args.max_chunks < 1:
         parser.error('--max-chunks must be positive')
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
     if args.output.exists():
         raise FileExistsError(args.output)
     chunks = [d for d in json.loads(args.chunks.read_text()) if generation_one_verified(d)]
@@ -123,7 +126,15 @@ def main():
         chunks = chunks[:args.max_chunks]
     if not chunks:
         raise ValueError('No eligible Gen I source chunks')
-    records = synthesize(chunks, lambda prompt: ask_model(prompt, model=args.model, url=args.url))
+    calls = 0
+
+    def generate(prompt):
+        nonlocal calls
+        calls += 1
+        print(f'[MeMo] Generating or checking reflection batch {calls} for {len(chunks)} source chunks.', flush=True)
+        return ask_model(prompt, model=args.model, url=args.url, timeout=args.timeout)
+
+    records = synthesize(chunks, generate)
     if not records:
         raise ValueError('Generator returned no usable reflection pairs')
     args.output.parent.mkdir(parents=True, exist_ok=True)

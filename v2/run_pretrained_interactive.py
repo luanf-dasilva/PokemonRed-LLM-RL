@@ -5,6 +5,7 @@ from pathlib import Path
 import uuid
 import time
 import glob
+import sys
 from red_gym_env_v2 import RedGymEnv
 from stable_baselines3 import A2C, PPO
 from stable_baselines3.common import env_checker
@@ -47,20 +48,35 @@ def get_most_recent_zip_with_age(folder_path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run a PPO checkpoint interactively.')
     parser.add_argument('--checkpoint', type=Path, help='Checkpoint to load; defaults to the newest zip in runs/')
+    parser.add_argument('--start-state', type=Path, default=Path('../init.state'),
+                        help='Starting emulator save (default: ../init.state)')
+    parser.add_argument('--battle-handoff', action='store_true',
+                        help='Use the training run’s separate heuristic for supported wild battles')
+    parser.add_argument('--battle-fallback', '--trainer-battle-fallback', dest='battle_fallback',
+                        action='store_true', help='Press A during trainer battles or if wild battle handoff fails')
     args = parser.parse_args()
+    if not args.start_state.is_file():
+        parser.error(f'Starting state not found: {args.start_state}')
 
     sess_path = Path(f'session_{str(uuid.uuid4())[:8]}')
     ep_length = 2**23
 
     env_config = {
                 'headless': False, 'save_final_state': True, 'early_stop': False,
-                'action_freq': 24, 'init_state': '../init.state', 'max_steps': ep_length, 
+                'action_freq': 24, 'init_state': str(args.start_state), 'max_steps': ep_length,
                 'print_rewards': True, 'save_video': False, 'fast_video': True, 'session_path': sess_path,
                 'gb_path': '../PokemonRed.gb', 'debug': False, 'sim_frame_dist': 2_000_000.0, 'extra_buttons': False
             }
     
     num_cpu = 1 #64 #46  # Also sets the number of episodes per training iteration
-    env = make_env(0, env_config)() #SubprocVecEnv([make_env(i, env_config) for i in range(num_cpu)])
+    base_env = make_env(0, env_config)() #SubprocVecEnv([make_env(i, env_config) for i in range(num_cpu)])
+    env = base_env
+    if args.battle_handoff or args.battle_fallback:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from pokemon_game.emulator_simulator import BATTLE_FLAG
+    if args.battle_handoff:
+        from pokemon_game.battle_handoff import WildBattleHandoff
+        env = WildBattleHandoff(env)
     
     #env_checker.check_env(env)
     if args.checkpoint is not None:
@@ -78,6 +94,8 @@ if __name__ == '__main__':
         
     #keyboard.on_press_key("M", toggle_agent)
     obs, info = env.reset()
+    trainer_fallback_active = False
+    wild_fallback_active = False
     while True:
         try:
             with open("agent_enabled.txt", "r") as f:
@@ -85,15 +103,35 @@ if __name__ == '__main__':
         except:
             agent_enabled = False
         if agent_enabled:
-            action, _states = model.predict(obs, deterministic=False)
-            obs, rewards, terminated, truncated, info = env.step(action)
+            mode = base_env.pyboy.memory[BATTLE_FLAG] if args.battle_fallback else 0
+            if args.battle_fallback and (mode in (2, 255) or (mode == 1 and wild_fallback_active)):
+                if not trainer_fallback_active:
+                    print('Battle: using viewer-only first-move fallback.', flush=True)
+                trainer_fallback_active = True
+                obs, rewards, terminated, truncated, info = base_env.step(4)
+            else:
+                if trainer_fallback_active:
+                    print('Battle ended; returning control to the PPO policy.', flush=True)
+                    trainer_fallback_active = False
+                    wild_fallback_active = False
+                action, _states = model.predict(obs, deterministic=False)
+                obs, rewards, terminated, truncated, info = env.step(action)
+                if args.battle_fallback and truncated and 'battle_handoff' in info:
+                    mode = base_env.pyboy.memory[BATTLE_FLAG]
+                    if mode in (1, 2, 255):
+                        wild_fallback_active = mode == 1
+                        print(f"Battle handoff stopped: {info['battle_handoff']['outcome']}; "
+                              'continuing with viewer fallback.', flush=True)
+                        truncated = False
         else:
-            env.pyboy.tick(1, True)
-            obs = env._get_obs()
-            truncated = env.step_count >= env.max_steps - 1
-        env.render()
+            base_env.pyboy.tick(1, True)
+            obs = base_env._get_obs()
+            truncated = base_env.step_count >= base_env.max_steps - 1
+        base_env.render()
         if truncated:
+            if 'battle_handoff' in info:
+                print(f"Battle handoff stopped: {info['battle_handoff']['outcome']}", flush=True)
             break
-    env.close()
+    base_env.close()
 
 

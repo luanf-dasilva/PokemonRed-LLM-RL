@@ -1,0 +1,21 @@
+{
+  "description": "User-provided review of the 437-example, one-epoch MeMo comparison. These are development results, not a future held-out launch gate.",
+  "comparison": "pokemon_rag/data/memo/full-preparation-20261128/comparison.json",
+  "review": [
+    {"id": "Q01", "score": 0, "assessment": "incorrect"},
+    {"id": "Q02", "score": 0.5, "assessment": "incomplete"},
+    {"id": "Q03", "score": 0, "assessment": "incorrect"},
+    {"id": "Q04", "score": 0, "assessment": "hallucination"},
+    {"id": "Q05", "score": 0, "assessment": "incorrect"},
+    {"id": "Q06", "score": 0, "assessment": "uninformative"},
+    {"id": "Q07", "score": 0, "assessment": "incorrect"},
+    {"id": "Q08", "score": 0, "assessment": "incorrect"}
+  ],
+  "fully_correct": 0,
+  "incorrect_including_hallucination": 6,
+  "incomplete_or_uninformative": 2,
+  "explicit_abstentions": 0,
+  "mean_memory_ms": 112.38792299627676,
+  "mean_retrieval_ms": 7.11065087125462,
+  "latency_note": "Memory generates an answer; RAG retrieves passages and excludes downstream interpretation."
+}

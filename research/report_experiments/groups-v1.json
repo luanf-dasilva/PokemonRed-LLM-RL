@@ -1,0 +1,30 @@
+{
+  "version": "report-groups-v1",
+  "status": "proposed report configurations; B0-B7 remain the controlled matrix",
+  "groups": [
+    {"id":"G0","name":"Original PPO","hypothesis":"baseline","factors":{"baseline":"original","rewards":"original","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"none","shaping":false},"proxy":"B0","proxy_caveat":"B0 is a local PPO control with modified base rewards and environment, not a verified reproduction of the original."},
+    {"id":"G1","name":"Updated rewards","hypothesis":"H1","factors":{"baseline":"original","rewards":"updated","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"none","shaping":false},"proxy":"B4","proxy_caveat":"B4 also uses adaptive starts and wild-battle handoff; B3 versus B4 compares a reward package including removal of coordinate exploration. The current runner requires handoff for that package."},
+    {"id":"G2","name":"Adaptive curriculum","hypothesis":"H1","factors":{"baseline":"original","rewards":"original","curriculum":true,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"none","shaping":false},"proxy":"B1","proxy_caveat":"B1 versus B0 isolates adaptive starts within the local modified environment, not the original baseline."},
+    {"id":"G3","name":"Separate battle controller","hypothesis":"H2","factors":{"baseline":"original","rewards":"original","curriculum":false,"battle_controller":true,"initialization":false,"imitation":false,"knowledge":"none","shaping":false},"proxy":"B2","proxy_caveat":"B2 versus B0 isolates wild-battle handoff in the local environment; trainer battles are unsupported."},
+    {"id":"G4","name":"RAG-guided PPO","hypothesis":"H4","factors":{"baseline":"original","rewards":"updated","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"RAG plus LLM","shaping":false},"blocker":"A reliable RAG-guided PPO integration and a matched reward configuration have not been demonstrated."},
+    {"id":"G5","name":"Pretrained initialization","hypothesis":"H3","factors":{"baseline":"original","rewards":"updated","curriculum":false,"battle_controller":false,"initialization":true,"imitation":false,"knowledge":"none","shaping":false},"proxy":"B5","proxy_caveat":"B5 also uses adaptive starts and wild-battle handoff. B4 versus B5 isolates initialization in that shared context."},
+    {"id":"G6","name":"Pretrained initialization plus teacher imitation","hypothesis":"H3","factors":{"baseline":"original","rewards":"updated","curriculum":false,"battle_controller":false,"initialization":true,"imitation":true,"knowledge":"none","shaping":false},"proxy":"B6","proxy_caveat":"B6 also uses adaptive starts and wild-battle handoff. B5 versus B6 isolates ongoing imitation when initialization and other settings match."},
+    {"id":"G7","name":"MeMo-guided PPO","hypothesis":"H4","factors":{"baseline":"original","rewards":"updated","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"MeMo plus LLM","shaping":false},"blocker":"A reliable trained-memory guided PPO integration and a matched reward configuration have not been demonstrated."},
+    {"id":"G9","name":"Heuristic value shaping","hypothesis":"H1","factors":{"baseline":"original","rewards":"unspecified","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"none","shaping":true},"blocker":"Existing shaping is exploratory and needs a versioned, controlled-runner adapter and fixed shaping parameters."},
+    {"id":"G10","name":"LLM without external knowledge","hypothesis":"H4","factors":{"baseline":"original","rewards":"unspecified","curriculum":false,"battle_controller":false,"initialization":false,"imitation":false,"knowledge":"LLM only","shaping":false},"blocker":"LLM-only PPO guidance needs a validated integration. Match updated rewards to G4 and G7 in an explicitly named variant before attributing differences to knowledge."},
+    {"id":"G11","name":"Fully integrated architecture","hypothesis":"all","factors":{"baseline":"original","rewards":"unspecified","curriculum":"unspecified","battle_controller":"unspecified","initialization":"unspecified","imitation":"unspecified","knowledge":"unspecified","shaping":"unspecified"},"blocker":"Select and freeze the constituent interventions after controlled comparisons; the full architecture is not defined yet."}
+  ],
+  "stages": {"smoke":16384,"screening":1000000,"main":5000000,"extended":10000000,"final":50000000},
+  "comparisons": [
+    {"groups":["G0","G1"],"question":"Reward package"},
+    {"groups":["G0","G2"],"question":"Adaptive curriculum"},
+    {"groups":["G0","G3"],"question":"Battle control"},
+    {"groups":["G1","G4"],"question":"RAG guidance"},
+    {"groups":["G1","G5"],"question":"Pretrained initialization"},
+    {"groups":["G5","G6"],"question":"Imitation after the same initialization"},
+    {"groups":["G4","G7"],"question":"RAG versus trained memory"},
+    {"groups":["G10","G4"],"question":"RAG versus LLM-only; requires matched rewards"},
+    {"groups":["G10","G7"],"question":"Memory versus LLM-only; requires matched rewards"},
+    {"groups":["G0","G11"],"question":"Combined architecture versus baseline; not a single-factor comparison"}
+  ]
+}

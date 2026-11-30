@@ -242,7 +242,7 @@ def run_episode(policy, seed, start_path, rom, model, lookups, map_edges, max_st
 def _run(output, rom=DEFAULT_ROM, source=DEFAULT_SOURCE, checkpoint=DEFAULT_CHECKPOINT,
          episodes=3, max_steps=300, graph_limit=1000, policies=DEFAULT_POLICIES,
          cache_dir=None, target="Viridian City", allowed_maps=None, llm_objective=None, index_path=None,
-         start_state=None, knowledge_backend='memo', memory_model=None, memory_device='cpu'):
+         start_state=None, knowledge_backend='memo', memory_model=None, memory_device='cpu', rag_retrieval='dense'):
     if episodes < 1 or max_steps < 1 or graph_limit < 1:
         raise ValueError("Episode, step and graph limits must be positive")
     if not policies or any(policy not in POLICIES for policy in policies) or len(set(policies)) != len(policies):
@@ -275,7 +275,7 @@ def _run(output, rom=DEFAULT_ROM, source=DEFAULT_SOURCE, checkpoint=DEFAULT_CHEC
     if llm_objective:
         try:
             result = plan_goal(start_info["state"], llm_objective, index_path, knowledge_backend,
-                               memory_model, memory_device)
+                               memory_model, memory_device, rag_retrieval)
             (output / "planner.json").write_text(json.dumps(result, indent=2) + "\n")
             if not result["schema_valid"] or not result["citation_ids_valid"]:
                 raise ValueError("Planner returned invalid schema or citation IDs")
@@ -307,6 +307,7 @@ def _run(output, rom=DEFAULT_ROM, source=DEFAULT_SOURCE, checkpoint=DEFAULT_CHEC
     model_load_seconds = time.perf_counter() - started
     protocol = {"goal": goal, "llm_objective": llm_objective,
         "knowledge_backend": knowledge_backend if llm_objective else None,
+        "rag_retrieval": rag_retrieval if llm_objective and knowledge_backend == 'rag' else None,
         "allowed_maps": names, "cache_dir": str(cache_dir) if cache_dir else None,
         "source_state_sha256": digest(source if start_state is None else start_state), "start_state_sha256": digest(start_path),
         "rom_sha256": digest(rom), "checkpoint_sha256": digest(checkpoint) if model else None,
@@ -348,12 +349,12 @@ def run(output, rom=DEFAULT_ROM, source=DEFAULT_SOURCE, checkpoint=DEFAULT_CHECK
         episodes=3, max_steps=300, graph_limit=1000, policies=DEFAULT_POLICIES,
         cache_dir=None, target="Viridian City", allowed_maps=None, llm_objective=None,
         index_path=ROOT / "pokemon_rag/data/expanded-bulbapedia-clean", start_state=None,
-        knowledge_backend='memo', memory_model=None, memory_device='cpu'):
+        knowledge_backend='memo', memory_model=None, memory_device='cpu', rag_retrieval='dense'):
     original_cwd, original_path = Path.cwd(), sys.path[:]
     try:
         return _run(output, rom, source, checkpoint, episodes, max_steps, graph_limit, policies,
                     cache_dir, target, allowed_maps, llm_objective, index_path, start_state,
-                    knowledge_backend, memory_model, memory_device)
+                    knowledge_backend, memory_model, memory_device, rag_retrieval)
     finally:
         os.chdir(original_cwd)
         sys.path[:] = original_path
@@ -378,5 +379,6 @@ if __name__ == "__main__":
     parser.add_argument("--knowledge-backend", choices=('memo', 'rag'), default='memo')
     parser.add_argument("--memory-model", type=Path, help="Trained MeMo-style memory checkpoint directory")
     parser.add_argument("--memory-device", choices=('cpu', 'cuda'), default='cpu')
+    parser.add_argument("--rag-retrieval", choices=('dense', 'hybrid'), default='dense')
     args = parser.parse_args()
-    run(args.output, args.rom, args.source_state, args.checkpoint, args.episodes, args.max_steps, args.graph_limit, args.policies, args.cache_dir, args.target, args.allowed_maps, args.llm_objective, args.index_path, args.start_state, args.knowledge_backend, args.memory_model, args.memory_device)
+    run(args.output, args.rom, args.source_state, args.checkpoint, args.episodes, args.max_steps, args.graph_limit, args.policies, args.cache_dir, args.target, args.allowed_maps, args.llm_objective, args.index_path, args.start_state, args.knowledge_backend, args.memory_model, args.memory_device, args.rag_retrieval)

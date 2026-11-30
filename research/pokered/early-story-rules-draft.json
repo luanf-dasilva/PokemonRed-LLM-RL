@@ -1,0 +1,66 @@
+{
+  "name": "Pokémon Red early-game story rules, draft overlay",
+  "status": "author_reviewed_independent_review_required",
+  "version": "red",
+  "source_revision": "1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7",
+  "scope": "Source-code observations, not an executable proof of full progression or reachability",
+  "rules": [
+    {
+      "id": "story:oak_starter_event",
+      "subject": "Oak's Lab starter sequence",
+      "observation": "The starter sequence sets EVENT_GOT_STARTER after the rival receives a Pokémon.",
+      "conditions": ["The relevant Oak's Lab starter sequence runs"],
+      "effects": ["EVENT_GOT_STARTER is set"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/OaksLab.asm#L332-L335"
+    },
+    {
+      "id": "story:viridian_mart_parcel",
+      "subject": "Viridian Mart parcel sequence",
+      "observation": "The parcel script gives Oak's Parcel and sets EVENT_GOT_OAKS_PARCEL.",
+      "conditions": ["The relevant Viridian Mart parcel script runs"],
+      "effects": ["Oak's Parcel is given", "EVENT_GOT_OAKS_PARCEL is set"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/ViridianMart.asm#L51-L60"
+    },
+    {
+      "id": "story:oak_parcel_bag_check",
+      "subject": "Oak's Lab parcel interaction",
+      "observation": "In the relevant conversation branch Oak's Lab checks whether Oak's Parcel is in the bag before the got-parcel branch.",
+      "conditions": ["The Oak's Lab conversation reaches the parcel check", "Oak's Parcel is in the bag"],
+      "effects": ["The got-parcel conversation branch is selected"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/OaksLab.asm#L1004-L1007"
+    },
+    {
+      "id": "story:oak_pokedex_sequence",
+      "subject": "Oak gives the Pokédex",
+      "observation": "The Pokédex sequence sets EVENT_GOT_POKEDEX and EVENT_OAK_GOT_PARCEL and changes the visible old-man objects.",
+      "conditions": ["The relevant Oak's Lab Pokédex sequence completes"],
+      "effects": ["EVENT_GOT_POKEDEX is set", "EVENT_OAK_GOT_PARCEL is set", "Old-man visibility changes"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/OaksLab.asm#L600-L607"
+    },
+    {
+      "id": "story:viridian_north_trigger",
+      "subject": "Viridian City old-man scripted trigger",
+      "observation": "If EVENT_GOT_POKEDEX is not set, the script moves the player down when the player is at coordinate x=19, y=9.",
+      "conditions": ["EVENT_GOT_POKEDEX is unset", "Player is at Viridian City x=19, y=9", "The default city script runs"],
+      "effects": ["Old-man text is shown", "Scripted player movement down is initiated"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/ViridianCity.asm#L43-L58"
+    },
+    {
+      "id": "story:viridian_mart_normal_clerk",
+      "subject": "Viridian Mart clerk text table",
+      "observation": "The Mart selects its second text-pointer table when EVENT_OAK_GOT_PARCEL is set; this table contains the normal clerk text.",
+      "conditions": ["EVENT_OAK_GOT_PARCEL is set", "The Mart's parcel-delivery check runs"],
+      "effects": ["ViridianMart_TextPointers2 is selected"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/ViridianMart.asm#L8-L19"
+    },
+    {
+      "id": "story:viridian_gym_gate",
+      "subject": "Viridian Gym gate script",
+      "observation": "The city script sets EVENT_VIRIDIAN_GYM_OPEN when the badge byte equals the mask with all badge bits except Earth Badge set; otherwise, its closed-gym trigger can move the player down.",
+      "conditions": ["The city gym-open check runs", "The obtained-badges byte equals the seven-non-Earth-badge mask"],
+      "effects": ["EVENT_VIRIDIAN_GYM_OPEN is set"],
+      "source": "https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/ViridianCity.asm#L18-L41"
+    }
+  ],
+  "limitations": ["The statements summarize selected source lines and may omit other required control flow.", "Independently verify in an emulator before using these rules to execute goals.", "These draft rules do not change Canonical Red v1 and are not part of its 3,104 training questions."]
+}

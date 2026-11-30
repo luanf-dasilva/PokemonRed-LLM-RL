@@ -14,6 +14,7 @@ def main():
     parser.add_argument('--memory-model', type=Path)
     parser.add_argument('--memory-device', choices=('cpu', 'cuda'), default='cpu')
     parser.add_argument('--index-path', type=Path, default=Path('pokemon_rag/data/expanded-bulbapedia-clean'))
+    parser.add_argument('--rag-retrieval', choices=('dense', 'hybrid'), default='dense')
     parser.add_argument('--output', type=Path, help='Optional new JSON trace file')
     args = parser.parse_args()
     if args.output and args.output.exists():
@@ -21,7 +22,8 @@ def main():
     state = json.loads(args.state.read_text())
     if not isinstance(state, dict) or not isinstance(state.get('location'), str):
         raise ValueError('State must be an object with a location string')
-    result = plan_goal(state, args.objective, args.index_path, args.backend, args.memory_model, args.memory_device)
+    result = plan_goal(state, args.objective, args.index_path, args.backend, args.memory_model, args.memory_device,
+                       args.rag_retrieval)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open('x', encoding='utf-8') as stream:

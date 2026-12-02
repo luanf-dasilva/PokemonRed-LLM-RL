@@ -25,8 +25,20 @@ def generation_one_verified(document):
             and bool(document.get("source_section")))
 
 
+def navigation_metadata(document):
+    """Conservative category filter for navigation/story experiments only.
+
+    A missing category is excluded, not treated as verified navigation data.
+    This does not establish factual correctness or local relevance.
+    """
+    return generation_one_verified(document) and document.get('category') in {
+        'map', 'walkthrough', 'story_progression', 'geography', 'gym'}
+
+
 def retrieve_context(retriever, state, objective, mode):
     predicate = generation_one_verified
+    if mode == 'metadata_nav':
+        return retriever.retrieve(retrieval_query(state, objective), k=4, predicate=navigation_metadata)
     if mode in {"top4", "top8"}:
         k = 4 if mode == "top4" else 8
         return retriever.retrieve(retrieval_query(state, objective), k=k, predicate=predicate)

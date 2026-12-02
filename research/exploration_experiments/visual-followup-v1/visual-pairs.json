@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "labels": "Manually inspected appearance of recorded 72x80 grayscale frames. Not physical-location labels; P16 and C15 include known transition timing problems.",
+  "selection": "Convenience sample, one reviewer, not independent or representative",
+  "images": {
+    "P0": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000000.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "a58d29bdc3dec3e8bb4b2b5b5e5f5ee36b30142fb4573c19ff4e18f34a90822b"
+    },
+    "P10": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000010.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "4f640cc29426187fbb9913e2ee1f8eeb26d1b0b13f6d220de26fb34c96c2b9cf"
+    },
+    "P16": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000016.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "1c9f6d8fe7365759932d461993635820ed121407a9f3b54bf3d9a188ec14a154"
+    },
+    "P20": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000020.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "37e53b82f84aae831dd1cf51a942b0ca630001c78f10184715060cae8c7eccdc"
+    },
+    "P30": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000030.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "9cb4312cdaf69233ac810161f244886a1e3d0f62d98e959b599c2cfd373a0b40"
+    },
+    "P50": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000050.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "2558aa045ce22b8dea1423fd5a5c6b9ad55a792a281cc5996872221df87db61a"
+    },
+    "P60": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000060.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "0e0aedfe778ddd10dc0110a59183419a5a96082d051abbc67b18ffe50f615967"
+    },
+    "P75": {
+      "file": "pokemon_game/data/demonstrations/greedy-pallet-viridian-v2/transitions/00000075.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "41d7659435314e5a259085c823fa88b0668291a693e69f9013bdd0dc0a6315f5"
+    },
+    "C0": {
+      "file": "pokemon_game/data/demonstrations/greedy-center-v2/transitions/00000000.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "a1a0e6192c1907533c6c843929efd439d3b7ef4b6e2571072d6f8fdc598fac0e"
+    },
+    "C8": {
+      "file": "pokemon_game/data/demonstrations/greedy-center-v2/transitions/00000008.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "9bd3fd192341b91f0e2d874fe496090a148874a326814e5135351e10da6faf79"
+    },
+    "C15": {
+      "file": "pokemon_game/data/demonstrations/greedy-center-v2/transitions/00000015.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "91a85bcfae4a831b1086ae07f05ab0f8726f8caae7b6cc0ad52c9622349c3a44"
+    },
+    "M8": {
+      "file": "pokemon_game/data/demonstrations/greedy-mart-v2/transitions/00000008.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "deb80da1003a1a8f964bc9aa0efbcd9bc06acff246959e5d73918be109446af6"
+    },
+    "M27": {
+      "file": "pokemon_game/data/demonstrations/greedy-mart-v2/transitions/00000027.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "b5ecf18784ecb062f668626588868908665580d659fd4bbd33b2d05ef5c7759e"
+    },
+    "H0": {
+      "file": "pokemon_game/data/demonstrations/human-pallet-20261128/transitions/00000000.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "84bf1d2bc495b50a125608f9c383395f54fcd4cd64eea553608e9db9ea89f854"
+    },
+    "H15": {
+      "file": "pokemon_game/data/demonstrations/human-pallet-20261128/transitions/00000015.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "4d397644e6590a942ac9bc3abee1e43cdbd6048264886714ac757575f776d7ca"
+    },
+    "H20": {
+      "file": "pokemon_game/data/demonstrations/human-pallet-20261128/transitions/00000020.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "f0826228f7dcb242882ec9f047d7db8e74f4c7c8d6ba7305f0043029c975fc25"
+    },
+    "H265": {
+      "file": "pokemon_game/data/demonstrations/human-pallet-20261128/transitions/00000265.npz",
+      "array": "next__screens",
+      "channel": 0,
+      "file_sha256": "4476b0afe072078c56df0e898dcee0e7615992e3eef19afba8cdee6a32e88b3f"
+    }
+  },
+  "pairs": [
+    {
+      "a": "P0",
+      "b": "H0",
+      "label": "similar"
+    },
+    {
+      "a": "P75",
+      "b": "H265",
+      "label": "similar"
+    },
+    {
+      "a": "C8",
+      "b": "M8",
+      "label": "similar"
+    },
+    {
+      "a": "P20",
+      "b": "H20",
+      "label": "similar"
+    },
+    {
+      "a": "C0",
+      "b": "P75",
+      "label": "similar"
+    },
+    {
+      "a": "P16",
+      "b": "H15",
+      "label": "similar"
+    },
+    {
+      "a": "P0",
+      "b": "P30",
+      "label": "distinct"
+    },
+    {
+      "a": "P10",
+      "b": "P50",
+      "label": "distinct"
+    },
+    {
+      "a": "P20",
+      "b": "P60",
+      "label": "distinct"
+    },
+    {
+      "a": "P30",
+      "b": "P75",
+      "label": "distinct"
+    },
+    {
+      "a": "P50",
+      "b": "C15",
+      "label": "distinct"
+    },
+    {
+      "a": "P16",
+      "b": "C8",
+      "label": "distinct"
+    }
+  ]
+}

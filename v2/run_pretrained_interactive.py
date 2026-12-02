@@ -54,6 +54,8 @@ if __name__ == '__main__':
                         help='Use the training run’s separate heuristic for supported wild battles')
     parser.add_argument('--battle-fallback', '--trainer-battle-fallback', dest='battle_fallback',
                         action='store_true', help='Press A during trainer battles or if wild battle handoff fails')
+    parser.add_argument('--matched-b2-start', action='store_true',
+                        help='Use B2 reward settings and initial-frame history for a B2 checkpoint')
     args = parser.parse_args()
     if not args.start_state.is_file():
         parser.error(f'Starting state not found: {args.start_state}')
@@ -67,6 +69,9 @@ if __name__ == '__main__':
                 'print_rewards': True, 'save_video': False, 'fast_video': True, 'session_path': sess_path,
                 'gb_path': '../PokemonRed.gb', 'debug': False, 'sim_frame_dist': 2_000_000.0, 'extra_buttons': False
             }
+    if args.matched_b2_start:
+        env_config.update({'reward_scale': 0.5, 'explore_weight': 0.25,
+                           'rewards': {'level': True, 'opponent_level': True, 'death_penalty': True}})
     
     num_cpu = 1 #64 #46  # Also sets the number of episodes per training iteration
     base_env = make_env(0, env_config)() #SubprocVecEnv([make_env(i, env_config) for i in range(num_cpu)])
@@ -77,6 +82,10 @@ if __name__ == '__main__':
     if args.battle_handoff:
         from pokemon_game.battle_handoff import WildBattleHandoff
         env = WildBattleHandoff(env)
+    if args.matched_b2_start:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from pokemon_game.adaptive_curriculum import AdaptiveStarts
+        env = AdaptiveStarts(env, args.start_state.resolve(), sess_path / 'archive', 'initial')
     
     #env_checker.check_env(env)
     if args.checkpoint is not None:
@@ -94,6 +103,11 @@ if __name__ == '__main__':
         
     #keyboard.on_press_key("M", toggle_agent)
     obs, info = env.reset()
+    if args.matched_b2_start:
+        # AdaptiveStarts fixes the initial observation but marks an episode
+        # finished on handoff timeout. The viewer may continue via fallback, so
+        # use the wrapped gameplay environment after the matched reset.
+        env = env.env
     trainer_fallback_active = False
     wild_fallback_active = False
     while True:

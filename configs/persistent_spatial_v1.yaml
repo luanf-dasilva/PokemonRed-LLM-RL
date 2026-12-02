@@ -1,0 +1,12 @@
+spatial:
+  tile_reward: 0.01
+  map_reward: 0.25
+  edge_reward: 0.005
+  tile_episode_budget: 1.25
+  map_episode_budget: 0.50
+  edge_episode_budget: 0.25
+  decay_enabled: true
+  decay_exponent: 0.5
+  preserve_lineage: true
+  edge_mode: known_endpoints
+  max_cycle_length: 16

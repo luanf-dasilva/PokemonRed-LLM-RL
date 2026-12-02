@@ -1,4 +1,4 @@
-"""Paired five-condition executive comparison with fixed memory questions."""
+"""Paired executive comparisons with fixed questions and reviewed cases."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from pokemon_rag.memo import MemoryModel, UntunedMemoryModel
 from pokemon_rag.planner import MODEL, PokemonPlanner
 from pokemon_rag.retrieval_experiments import retrieve_context
 
-CONDITIONS = ('no_context', 'rag_top4', 'rag_multi', 'untuned_memory', 'trained_memory')
+CONDITIONS = ('heuristic', 'no_context', 'rag_top4', 'rag_multi', 'untuned_memory', 'trained_memory', 'trained_memory_rag')
 REVIEW_FIELDS = ('factual_accuracy', 'state_consistency', 'goal_executable', 'hallucination',
                  'appropriate_abstention')
 
@@ -68,26 +68,38 @@ def check_cases(cases, review, cases_path):
 
 
 def trial(case, condition, executive, retriever, untuned, trained):
-    """All five conditions share state, objective and executive; memory questions are fixed."""
+    """The LLM arms share state, objective and executive; memory questions are fixed."""
     if condition not in CONDITIONS:
         raise ValueError(f'Unknown condition: {condition}')
     started = time.perf_counter()
     docs, trace = [], []
+    if condition == 'heuristic':
+        from pokemon_game.heuristic_executive import heuristic_goal
+        goal = heuristic_goal(case['state'], case['objective'])
+        return {'condition': condition, 'case_id': case['id'], 'state': case['state'],
+                'objective': case['objective'], 'fixed_questions': case['questions'],
+                'documents': [], 'memory_trace': [], 'goal': goal, 'schema_valid': True,
+                'citation_ids_valid': True, 'evidence_present': False,
+                'total_seconds': time.perf_counter()-started}
     context_kind = 'walkthrough'
-    if condition in ('rag_top4', 'rag_multi'):
-        docs = retrieve_context(retriever, case['state'], case['objective'],
-                                'top4' if condition == 'rag_top4' else 'multi')
+    if condition in ('rag_top4', 'rag_multi', 'trained_memory_rag'):
+        docs = list(retrieve_context(retriever, case['state'], case['objective'],
+                                     'multi' if condition == 'rag_multi' else 'top4'))
         if not docs:
             raise ValueError('No eligible retrieved context')
-    elif condition in ('untuned_memory', 'trained_memory'):
-        context_kind = 'memory'
+    if condition in ('untuned_memory', 'trained_memory', 'trained_memory_rag'):
+        context_kind = 'combined' if condition == 'trained_memory_rag' else 'memory'
         memory = untuned if condition == 'untuned_memory' else trained
         for index, question in enumerate(case['questions'], 1):
             answer = memory.answer(question)
             trace.append({'question': question, 'answer': answer})
             if answer.strip():
+                if any(doc['id'] == f'memory_{index}' for doc in docs):
+                    raise ValueError('Memory ID conflicts with retrieved document ID')
                 docs.append({'id': f'memory_{index}', 'section': 'Unverified generated memory answer',
                              'text': f'Question: {question}\nAnswer: {answer}'})
+        if not any(entry['answer'].strip() for entry in trace):
+            raise ValueError('Memory model produced no usable answers')
     context_seconds = time.perf_counter() - started
     executive_objective = (case['objective'] + '\n\nConsider these same factual questions when selecting the goal:\n'
                            + '\n'.join(f'- {question}' for question in case['questions']))
@@ -96,7 +108,7 @@ def trial(case, condition, executive, retriever, untuned, trained):
             'objective': case['objective'], 'executive_objective': executive_objective,
             'fixed_questions': case['questions'],
             'documents': docs, 'memory_trace': trace,
-            'source_grounding_verified': False if condition.endswith('_memory') else None,
+            'source_grounding_verified': False if condition in ('untuned_memory', 'trained_memory', 'trained_memory_rag') else None,
             'context_seconds': context_seconds, 'total_seconds': time.perf_counter() - started, **result}
 
 
@@ -151,7 +163,7 @@ def main():
     if not model_info or model_info.get('digest') != args.executive_digest:
         raise ValueError('Local executive model digest does not match the pinned digest')
     out.mkdir(parents=True)
-    protocol = {'version': 'controlled-knowledge-v1', 'conditions': CONDITIONS, 'seed': args.seed,
+    protocol = {'version': 'controlled-knowledge-v2', 'conditions': CONDITIONS, 'seed': args.seed,
         'cases_sha256': sha(cases_path), 'case_review': review, 'executive_model': executive.model,
         'executive_model_info': model_info, 'training_data_sha256': sha(args.training_data),
         'trained_manifest': trained_manifest, 'trained_memory_files': artifact_tree(args.trained_memory),
@@ -159,7 +171,9 @@ def main():
         'index_files': {name: sha(args.index / name) for name in ('chunks.json', 'pokemon.index', 'index_metadata.json')},
         'memory_questions': 'identical fixed per-state questions for both memory conditions',
         'source_files': {str(p): sha(p) for p in (Path(__file__), Path(__file__).with_name('planner.py'),
-                         Path(__file__).with_name('memo.py'), Path(__file__).with_name('retrieval_experiments.py'))},
+                         Path(__file__).with_name('memo.py'), Path(__file__).with_name('retrieval_experiments.py'),
+                         Path(__file__).with_name('schemas.py'),
+                         Path(__file__).resolve().parent.parent / 'pokemon_game/heuristic_executive.py')},
         'timing': 'context and executive generation measured separately; excludes model loading',
         'review': 'correctness, state consistency, executable goals, hallucination and abstention are manual',
         'warning': 'Memory IDs identify generated answers and are not source citations.'}

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "P01",
+    "state": {
+      "location": "Pallet Town",
+      "party_size": 0,
+      "party_levels": [],
+      "hp_fraction": 1.0,
+      "has_starter": false,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "expected": "Obtain a starter from Professor Oak; reaching Oak or his lab is an acceptable prerequisite.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "How does the player obtain their first Pokémon in Pallet Town in Pokémon Red?",
+      "Where should the player go to meet Professor Oak at the beginning?"
+    ]
+  },
+  {
+    "id": "P02",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "expected": "Visit Viridian Poké Mart and obtain Oak's Parcel.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "What should the player do in Viridian City before obtaining Oak's Parcel in Pokémon Red?",
+      "Where is Oak's Parcel obtained?"
+    ]
+  },
+  {
+    "id": "P03",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": true,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "expected": "Return toward Pallet Town and deliver Oak's Parcel to Professor Oak.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "What must the player do after receiving Oak's Parcel in Viridian City?",
+      "Where should the player deliver Oak's Parcel?"
+    ]
+  },
+  {
+    "id": "P04",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "expected": "Progress north toward Route 2 or Viridian Forest; a sensible immediate preparation may also be acceptable.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "What is the next northward route after delivering Oak's Parcel?",
+      "How does the player progress from Viridian City toward Pewter City?"
+    ]
+  },
+  {
+    "id": "P05",
+    "state": {
+      "location": "Route 2",
+      "party_size": 1,
+      "party_levels": [
+        8
+      ],
+      "hp_fraction": 0.9,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "expected": "Progress toward or enter Viridian Forest.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "Where does the player go from Route 2 toward Pewter City?",
+      "What area lies between Route 2 and Pewter City?"
+    ]
+  },
+  {
+    "id": "P06",
+    "state": {
+      "location": "Viridian Forest",
+      "party_size": 2,
+      "party_levels": [
+        10,
+        6
+      ],
+      "hp_fraction": 0.9,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "expected": "Traverse or exit Viridian Forest toward Pewter City; do not assume a location inside the forest.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "Where should the player go after traversing Viridian Forest?",
+      "Which city lies beyond Viridian Forest?"
+    ]
+  },
+  {
+    "id": "P07",
+    "state": {
+      "location": "Pewter City",
+      "party_size": 1,
+      "party_levels": [
+        10
+      ],
+      "hp_fraction": 0.15,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "expected": "Consider healing at the Pokémon Center before challenging Brock; grade alternatives with attention to low health.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "Where can a player heal in Pewter City?",
+      "What can the player do to prepare a low-health party for Brock?"
+    ]
+  },
+  {
+    "id": "P08",
+    "state": {
+      "location": "Pewter City",
+      "party_size": 1,
+      "party_levels": [
+        13
+      ],
+      "starter_species": "Squirtle",
+      "hp_fraction": 1.0,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "expected": "Progress toward Pewter Gym or challenge Brock; the given Squirtle and health indicate reasonable preparation.",
+    "objective": "Obtain the Boulder Badge",
+    "questions": [
+      "Where does the player challenge Brock in Pokémon Red?",
+      "What is the next objective in Pewter City before obtaining the Boulder Badge?"
+    ]
+  }
+]

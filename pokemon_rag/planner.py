@@ -45,7 +45,7 @@ def retrieval_query(state, objective):
 
 
 def make_payload(state, objective, documents, model=MODEL, placement="state_first", context_kind="walkthrough"):
-    if context_kind not in {"walkthrough", "memory"}:
+    if context_kind not in {"walkthrough", "memory", "combined"}:
         raise ValueError("Unknown context kind")
     context = "\n\n".join(
         f"[{doc['id']}]\nSection: {doc['section']}\n{doc['text']}"
@@ -53,7 +53,9 @@ def make_payload(state, objective, documents, model=MODEL, placement="state_firs
     )
     state_text = f"CURRENT STATE:\n{json.dumps(state, indent=2, ensure_ascii=False)}"
     objective_text = f"LONG-TERM OBJECTIVE:\n{objective}"
-    context_text = f"{'WALKTHROUGH CONTEXT' if context_kind == 'walkthrough' else 'UNVERIFIED MEMORY MODEL ANSWERS'}:\n{context}"
+    context_label = {"walkthrough": "WALKTHROUGH CONTEXT", "memory": "UNVERIFIED MEMORY MODEL ANSWERS",
+                     "combined": "WALKTHROUGH CONTEXT AND UNVERIFIED MEMORY MODEL ANSWERS"}[context_kind]
+    context_text = f"{context_label}:\n{context}"
     if placement == "state_first":
         prompt = "\n\n".join((state_text, objective_text, context_text))
     elif placement == "state_last":
@@ -67,6 +69,12 @@ def make_payload(state, objective, documents, model=MODEL, placement="state_firs
             "The supplied memory model answers may be inaccurate and are not source documents.\n"
             "Cite their memory IDs when using them; these IDs do not establish factual correctness.\n"
             "If no useful memory answers are available, choose INSUFFICIENT_CONTEXT.")
+    elif context_kind == "combined":
+        system = system.replace(
+            "When walkthrough context is supplied, cite relevant chunk IDs supporting the\nselected goal. If no walkthrough context is supplied, use an empty evidence list.",
+            "Cite supplied IDs that support the selected goal. Walkthrough passages and generated\n"
+            "memory answers are identified separately. Memory answers are unverified and their IDs\n"
+            "are not source citations; do not assume the answers are correct.")
     return {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],

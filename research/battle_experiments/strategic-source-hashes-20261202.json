@@ -1,0 +1,17 @@
+{
+  "version": "strategic-battle-source-hashes-v1",
+  "files": {
+    "pokemon_game/capture_wild_timeout.py": "39e199a9c3d2ad5dbfc70f7dd6f7855c72712f05ee367eceb1e796ad8c303dcd",
+    "pokemon_game/capture_prepared_battles.py": "e7a828d8b2e41930f090d2b5606ed5120ca192a873189fe075e21ed6faa4b9fe",
+    "pokemon_game/capture_prepared_trainer.py": "38339ccad3d7bc424e1d8d40d11e1956c5a207d929c7b265354a244383da51ba",
+    "pokemon_game/strategic_battle_v1.py": "019ddf16ecb4d40ba96673c0aefa1d1f7294d8fba5b2120bf915e572d6012a90",
+    "pokemon_game/compare_strategic_battles.py": "2f009d2742e60bfaf15076ccf4be5152b5e0e57a300446ce5a81de9459b5ba10",
+    "pokemon_game/bounded_trainer_search.py": "28e23a3158cda0b5e523dba1c988bb048a883092b6cbd85d33c8d7e220a0b819",
+    "pokemon_game/strategic_handoff_v1.py": "97858c13a702025e564c7377f44de537eb17c74ff81c101b5e878ed7f3361d6a",
+    "pokemon_game/strategic_objectives_v1.py": "139f770af7e4606ec4dff6832a661030acea3f885de77193f9f505c1ca5778f5",
+    "pokemon_game/goal_completion_bonus_v1.py": "af12795d262fe908b3e96e9694338b120a4bb4510966d734e82eae2ac81da009",
+    "tests/test_strategic_battle_v1.py": "759493b8b6fa0726a3a8a5d9312715ace150f90e3e7bb6ee20ae06ed4707f645",
+    "tests/test_strategic_handoff_v1.py": "5cd049e9835580bb0af66512a89b38630525d85d7445aa80ec65339d6f074599",
+    "tests/test_goal_completion_bonus_v1.py": "3e0988d1df5699fbabd5c7e18752134dee1e2d70d7f3ed143aed30d9cba6a993"
+  }
+}

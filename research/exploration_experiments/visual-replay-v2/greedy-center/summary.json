@@ -1,0 +1,207 @@
+{
+  "format_version": 1,
+  "demo": "pokemon_game/data/demonstrations/greedy-center-v2",
+  "source": "greedy_expert",
+  "rom_sha256": "5ca7ba01642a3b27b0cc0b5349b52792795b62d3ed977e98a09390659af96b7b",
+  "start_sha256": "c65db7edd0f14e4a0ee33f5cf3598348d07f443d90aee30b0c18f15b94d06346",
+  "manifest_sha256": "c24379dcad71ced68ff90966cebc4d5be41ad2d228fe48a05f49e5a1fd7090bf",
+  "transition_files_sha256": "530f3cd52e8c4ac64eb091e6d8c43e08184c5447bb6337e424e3c20663407c38",
+  "transition_count": 16,
+  "episodes": 1,
+  "qualifying_movements": 16,
+  "unique_positions": 17,
+  "unique_maps": 2,
+  "unique_projected_positions": 17,
+  "positions_without_projection": 0,
+  "map_data_sha256": "e8f4594f336e40b1f6d9b66b5e5c91d600b2de817f62769cff82b5a4dc2b0e7a",
+  "unique_undirected_edges": 16,
+  "mode_pairs": {
+    "('overworld', 'overworld')": 16
+  },
+  "cpu_replay_elapsed_seconds": 0.017,
+  "configuration": {
+    "V2_tile": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0,
+        "map": 0,
+        "edge": 0,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": false
+      },
+      "visual_method": null
+    },
+    "V3_tile_dhash": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0.005,
+        "map": 0,
+        "edge": 0,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": false
+      },
+      "visual_method": "dhash"
+    },
+    "V4_tile_simhash": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0.005,
+        "map": 0,
+        "edge": 0,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": false
+      },
+      "visual_method": "simhash"
+    },
+    "V5_tile_simhash_decay": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0.005,
+        "map": 0,
+        "edge": 0,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": true
+      },
+      "visual_method": "simhash"
+    },
+    "V6_tile_simhash_decay_edge": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0.005,
+        "map": 0,
+        "edge": 0.005,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": true
+      },
+      "visual_method": "simhash"
+    },
+    "combined_tile_visual_map_edge": {
+      "config": {
+        "tile": 0.01,
+        "visual": 0.005,
+        "map": 0.25,
+        "edge": 0.005,
+        "tile_budget": 1.0,
+        "visual_budget": 0.25,
+        "map_budget": 0.5,
+        "edge_budget": 0.25,
+        "threshold": 8,
+        "max_classes_per_map": 512,
+        "decay": true
+      },
+      "visual_method": "simhash"
+    }
+  },
+  "projection_seed": 0,
+  "projection_sha256": "afb9825a6df7150ed3c35dbaed712813eced3e3fd34175de6ef3db4921f6127a",
+  "source_sha256": {
+    "/home/lderahdo/ai-workspace/benchmark/PokemonRedExperiments/pokemon_game/visual_novelty_replay.py": "8fc1e8e3b4dd147b4786e7c1a6233555987602f129a3a0b12fc4537d460c63d1",
+    "/home/lderahdo/ai-workspace/benchmark/PokemonRedExperiments/pokemon_game/visual_novelty.py": "269978bb391beb66c231dedf92c11c32b94b53fb355ef9b49081c4de18a2e70e"
+  },
+  "baseline_sums": {
+    "V0_recorded_original_explore": 0.2,
+    "V1_legacy_hash_proxy": 0.4000000000000001
+  },
+  "variant_component_sums": {
+    "V2_tile": {
+      "tile": 0.16,
+      "visual": 0.0,
+      "map": 0.0,
+      "edge": 0
+    },
+    "V3_tile_dhash": {
+      "tile": 0.16,
+      "visual": 0.049999999999999996,
+      "map": 0.0,
+      "edge": 0
+    },
+    "V4_tile_simhash": {
+      "tile": 0.16,
+      "visual": 0.005,
+      "map": 0.0,
+      "edge": 0
+    },
+    "V5_tile_simhash_decay": {
+      "tile": 0.16,
+      "visual": 0.005,
+      "map": 0.0,
+      "edge": 0.0
+    },
+    "V6_tile_simhash_decay_edge": {
+      "tile": 0.16,
+      "visual": 0.005,
+      "map": 0.0,
+      "edge": 0.08
+    },
+    "combined_tile_visual_map_edge": {
+      "tile": 0.16,
+      "visual": 0.005,
+      "map": 0.25,
+      "edge": 0.08
+    }
+  },
+  "visual_classes_per_variant": {
+    "V2_tile": 0,
+    "V3_tile_dhash": 11,
+    "V4_tile_simhash": 2,
+    "V5_tile_simhash_decay": 2,
+    "V6_tile_simhash_decay_edge": 2,
+    "combined_tile_visual_map_edge": 2
+  },
+  "class_overflows": {
+    "V2_tile": 0,
+    "V3_tile_dhash": 0,
+    "V4_tile_simhash": 0,
+    "V5_tile_simhash_decay": 0,
+    "V6_tile_simhash_decay_edge": 0,
+    "combined_tile_visual_map_edge": 0
+  },
+  "adjacent_hamming": {
+    "dhash": {
+      "min": 2,
+      "median": 8.0,
+      "max": 30
+    },
+    "simhash": {
+      "min": 1,
+      "median": 3.0,
+      "max": 7
+    }
+  },
+  "limitations": [
+    "Offline recorded frames, not PPO training or policy outcomes",
+    "V0 is the recorded environment exploration component, not a rerun of upstream PPO",
+    "V1 is a proxy using downsampled grayscale observations, not the original full screen",
+    "Threshold is illustrative and uncalibrated; adjacent frames are not labeled similarity pairs",
+    "No snapshot ancestry or checkpoint persistence is reconstructed",
+    "Unqualified displacements are not entered into the prototype discovery memory",
+    "World projection can collide and is used only for reporting",
+    "Visual classes are per-map, greedy, order-dependent and capped",
+    "V7 frontier-directed exploration is undefined and not evaluated"
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "version": "guidance-review-packet-v1",
+  "status": "draft_not_independently_reviewed",
+  "reviewer": null,
+  "cases_sha256": "1f028665688c43f791b7a901ad74684e860c96e25db1ddce1093c0afe35ef6f6",
+  "memory_training_sha256": "2f652a5c9b4a1e24f74b927710c5ccb1af1ffdaff83c219c3647ac4ae861179c",
+  "exact_overlap_count": 0,
+  "cases": [
+    {
+      "case_id": "P01",
+      "state": {
+        "location": "Pallet Town",
+        "party_size": 0,
+        "party_levels": [],
+        "hp_fraction": 1.0,
+        "has_starter": false,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": false,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "How does the player obtain their first Pokémon in Pallet Town in Pokémon Red?",
+        "Where should the player go to meet Professor Oak at the beginning?"
+      ],
+      "draft_expected": "Obtain a starter from Professor Oak; reaching Oak or his lab is an acceptable prerequisite.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P02",
+      "state": {
+        "location": "Viridian City",
+        "party_size": 1,
+        "party_levels": [
+          7
+        ],
+        "hp_fraction": 0.8,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": false,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "What should the player do in Viridian City before obtaining Oak's Parcel in Pokémon Red?",
+        "Where is Oak's Parcel obtained?"
+      ],
+      "draft_expected": "Visit Viridian Poké Mart and obtain Oak's Parcel.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P03",
+      "state": {
+        "location": "Viridian City",
+        "party_size": 1,
+        "party_levels": [
+          7
+        ],
+        "hp_fraction": 0.8,
+        "has_starter": true,
+        "has_oaks_parcel": true,
+        "delivered_oaks_parcel": false,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "What must the player do after receiving Oak's Parcel in Viridian City?",
+        "Where should the player deliver Oak's Parcel?"
+      ],
+      "draft_expected": "Return toward Pallet Town and deliver Oak's Parcel to Professor Oak.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P04",
+      "state": {
+        "location": "Viridian City",
+        "party_size": 1,
+        "party_levels": [
+          7
+        ],
+        "hp_fraction": 0.8,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": true,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "What is the next northward route after delivering Oak's Parcel?",
+        "How does the player progress from Viridian City toward Pewter City?"
+      ],
+      "draft_expected": "Progress north toward Route 2 or Viridian Forest; a sensible immediate preparation may also be acceptable.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P05",
+      "state": {
+        "location": "Route 2",
+        "party_size": 1,
+        "party_levels": [
+          8
+        ],
+        "hp_fraction": 0.9,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": true,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "Where does the player go from Route 2 toward Pewter City?",
+        "What area lies between Route 2 and Pewter City?"
+      ],
+      "draft_expected": "Progress toward or enter Viridian Forest.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P06",
+      "state": {
+        "location": "Viridian Forest",
+        "party_size": 2,
+        "party_levels": [
+          10,
+          6
+        ],
+        "hp_fraction": 0.9,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": true,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "Where should the player go after traversing Viridian Forest?",
+        "Which city lies beyond Viridian Forest?"
+      ],
+      "draft_expected": "Traverse or exit Viridian Forest toward Pewter City; do not assume a location inside the forest.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P07",
+      "state": {
+        "location": "Pewter City",
+        "party_size": 1,
+        "party_levels": [
+          10
+        ],
+        "hp_fraction": 0.15,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": true,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "Where can a player heal in Pewter City?",
+        "What can the player do to prepare a low-health party for Brock?"
+      ],
+      "draft_expected": "Consider healing at the Pokémon Center before challenging Brock; grade alternatives with attention to low health.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "P08",
+      "state": {
+        "location": "Pewter City",
+        "party_size": 1,
+        "party_levels": [
+          13
+        ],
+        "starter_species": "Squirtle",
+        "hp_fraction": 1.0,
+        "has_starter": true,
+        "has_oaks_parcel": false,
+        "delivered_oaks_parcel": true,
+        "badges": 0
+      },
+      "objective": "Obtain the Boulder Badge",
+      "questions": [
+        "Where does the player challenge Brock in Pokémon Red?",
+        "What is the next objective in Pewter City before obtaining the Boulder Badge?"
+      ],
+      "draft_expected": "Progress toward Pewter Gym or challenge Brock; the given Squirtle and health indicate reasonable preparation.",
+      "exact_question_overlap": [],
+      "review": {
+        "reviewed": false,
+        "state_consistent": null,
+        "reference_correct": null,
+        "acceptable_canonical_goals": null,
+        "training_paraphrase_overlap_checked": false,
+        "notes": ""
+      }
+    }
+  ],
+  "instructions": [
+    "Independently verify each state, prerequisite, acceptable objective and factual reference.",
+    "Review possible paraphrase and topic overlap with memory training; exact-string matching alone is insufficient.",
+    "Record reviewer identity and approval only after actual review; do not infer correctness from this packet.",
+    "Freeze and hash reviewed cases and attestation before any scored model comparison."
+  ]
+}

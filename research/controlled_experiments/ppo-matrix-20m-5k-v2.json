@@ -1,0 +1,203 @@
+{
+  "version": "ppo-matched-20m-5k-v2",
+  "status": "prepared candidate; emulator smoke tests and operational launch checks pending",
+  "candidate_training_base_commit": "518707bedf3ab9a7020e0ea2852ff8fc94a4a82f",
+  "candidate_environment_sha256": {
+    "pokemon_game/curriculum_experiment.py": "026a8f54f0478674ef562956a66da0360c483b75dad7a6cf396403fe5351707d",
+    "pokemon_game/adaptive_curriculum.py": "cd1b2de31211a4f8f83136eb5d29688ba8920be71e02f5f5edc9f3c47fc894ba",
+    "pokemon_game/battle_handoff.py": "a0dd7b0c7a7156502acd3cf6a3f324ebc35f7e488916a96a8018e1f29b41d2cf",
+    "pokemon_game/battle_env.py": "508954bd7fe42d9d5f2df3827dfdd356f4a6354793f41ce6d5d58d613dbefac1",
+    "pokemon_game/reward_features.py": "e67a1f2e8de908b7254b59c313a5d490652557e86a5fb50bc6f83ebfeaac145f",
+    "v2/red_gym_env_v2.py": "3c90db62956fa8b986cc88c90fe601670d13b9a8ecaf805d860d7a4ca9a2884a"
+  },
+  "decision": "Matched-length B0\u2013B7 candidate based on the approved v1 conditions; 20M-class budget and 5000-action maximum requested for one-to-one comparison. The v1 screen remains an unchanged historical protocol.",
+  "training": {
+    "seed": 0,
+    "workers": 8,
+    "n_steps": 512,
+    "rollouts": 4883,
+    "total_transitions": 20000768,
+    "batch_size": 512,
+    "ppo_epochs": 1,
+    "gamma": 0.997,
+    "learning_rate": 0.0003,
+    "entropy_coefficient": 0.01,
+    "max_episode_steps": 5000,
+    "checkpoint_every_rollouts": 100,
+    "training_start": "pallet_post_starter",
+    "teacher_checkpoint": "v2/runs/poke_125829120_steps.zip",
+    "teacher_sha256": "0054c9720eaf5af79a80120b28b765b378d524b41fea8969fe206d81aac1a466",
+    "teacher_interval_rollouts": 5,
+    "teacher_samples": 2048,
+    "teacher_batch_size": 512,
+    "teacher_learning_rate": 3e-05
+  },
+  "common": {
+    "base_rewards": {
+      "level": true,
+      "opponent_level": true,
+      "death_penalty": true
+    },
+    "demonstrations": false,
+    "trainer_battle_controller": false,
+    "policy": "MultiInputPolicy",
+    "policy_sampling": "stochastic training; deterministic evaluation",
+    "battle_handoff_version": "wild-only, existing source at the selected experiment revision",
+    "scorecard_version": "controlled-scorecard-v3",
+    "evaluation_states": "states-v1.json",
+    "evaluation_max_world_steps": 300,
+    "evaluation_frequency_rollouts": 100,
+    "evaluation_seed": 0
+  },
+  "conditions": [
+    {
+      "id": "B0",
+      "curriculum": "control",
+      "wild_battle_handoff": false,
+      "reward_package": false,
+      "coordinate_explore_weight": 0.25,
+      "teacher_initialization": false,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B1",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": false,
+      "reward_package": false,
+      "coordinate_explore_weight": 0.25,
+      "teacher_initialization": false,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B2",
+      "curriculum": "control",
+      "wild_battle_handoff": true,
+      "reward_package": false,
+      "coordinate_explore_weight": 0.25,
+      "teacher_initialization": false,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B3",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": true,
+      "reward_package": false,
+      "coordinate_explore_weight": 0.25,
+      "teacher_initialization": false,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B4",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": true,
+      "reward_package": true,
+      "coordinate_explore_weight": 0.0,
+      "teacher_initialization": false,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B5",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": true,
+      "reward_package": true,
+      "coordinate_explore_weight": 0.0,
+      "teacher_initialization": true,
+      "teacher_distillation": false
+    },
+    {
+      "id": "B6",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": true,
+      "reward_package": true,
+      "coordinate_explore_weight": 0.0,
+      "teacher_initialization": true,
+      "teacher_distillation": true
+    },
+    {
+      "id": "B7",
+      "curriculum": "adaptive",
+      "wild_battle_handoff": true,
+      "reward_package": true,
+      "coordinate_explore_weight": 0.0,
+      "teacher_initialization": false,
+      "teacher_distillation": true
+    }
+  ],
+  "planned_contrasts": [
+    {
+      "pair": [
+        "B0",
+        "B1"
+      ],
+      "factor": "adaptive starts without battle handoff"
+    },
+    {
+      "pair": [
+        "B0",
+        "B2"
+      ],
+      "factor": "wild-battle handoff under control starts"
+    },
+    {
+      "pair": [
+        "B2",
+        "B3"
+      ],
+      "factor": "adaptive starts with battle handoff"
+    },
+    {
+      "pair": [
+        "B3",
+        "B4"
+      ],
+      "factor": "reward package: novelty plus level-matched XP, with base coordinate exploration disabled"
+    },
+    {
+      "pair": [
+        "B4",
+        "B5"
+      ],
+      "factor": "teacher initialization only"
+    },
+    {
+      "pair": [
+        "B5",
+        "B6"
+      ],
+      "factor": "online teacher distillation after teacher initialization"
+    },
+    {
+      "pair": [
+        "B4",
+        "B7"
+      ],
+      "factor": "online teacher distillation from scratch"
+    }
+  ],
+  "planned_interactions": [
+    {
+      "name": "curriculum_by_battle",
+      "formula": "(B3-B2)-(B1-B0)",
+      "metric": "same common-evaluation metric across all four conditions"
+    },
+    {
+      "name": "initialization_by_distillation",
+      "formula": "(B6-B5)-(B7-B4)",
+      "metric": "same common-evaluation metric across all four conditions"
+    }
+  ],
+  "stop_resume_policy": {
+    "maximum_training_transitions": 20000768,
+    "checkpoints": "Every 100 completed rollouts, with teacher optimizer sidecars when distillation is enabled.",
+    "stop": "Stop a run on non-finite training, invalid input hashes, unresolved worker failures, or supervisor sensor error; preserve logs and last checkpoint.",
+    "resume": "Exact restoration is not required for screening; interrupted runs are incomplete and may be restarted from zero under the same frozen protocol. Never silently merge partial trajectories.",
+    "thermal": "A candidate supervisor must pause at the user-specified 95 C threshold and fail closed on sensor errors; sampled polling cannot guarantee an absolute limit, particularly while other jobs are active. No competing long run is authorized by this manifest alone."
+  },
+  "limitations": [
+    "Seed 0 is exploratory screening, not confirmatory evidence.",
+    "Integrated native scorecards require end-to-end smoke testing and a clean experiment commit before launch.",
+    "This is not an isolated novelty-only or XP-only comparison.",
+    "Teacher demonstration collection and trainer-battle capability are separate tracks.",
+    "This longer protocol is a fresh candidate; prior short-protocol smoke results do not validate it."
+  ]
+}

@@ -30,6 +30,16 @@ class SchemaTests(unittest.TestCase):
 
 
 class PlannerTests(unittest.TestCase):
+    def test_combined_context_distinguishes_sources_from_memory(self):
+        payload = make_payload(STATE, 'Boulder Badge', DOCS + [
+            {'id': 'memory_1', 'section': 'Unverified generated memory answer', 'text': 'Answer'}],
+            context_kind='combined')
+        system, user = payload['messages']
+        self.assertIn('Memory answers are unverified', system['content'])
+        self.assertIn('not source citations', system['content'])
+        self.assertIn('[chunk_1]', user['content'])
+        self.assertIn('[memory_1]', user['content'])
+
     def test_pair_changes_only_context(self):
         without = make_payload(STATE, "Boulder Badge", [])
         with_rag = make_payload(STATE, "Boulder Badge", DOCS)

@@ -30,7 +30,11 @@ def write_json(path, value):
     os.replace(temp, path)
 
 
-def prepare(bundle):
+def prepare(bundle, transitions=1000000, workers=8, device='cpu'):
+    if workers < 1 or device not in ('cpu', 'cuda'):
+        raise ValueError('Workers must be positive and device must be cpu or cuda')
+    if transitions < 1:
+        raise ValueError('Transition budget must be positive')
     bundle = bundle.resolve()
     bundle.mkdir(parents=True, exist_ok=False)
     source = bundle / 'upstream-v2'
@@ -51,16 +55,16 @@ def prepare(bundle):
             'rom': str(ROOT / 'PokemonRed.gb'), 'rom_sha256': sha(ROOT / 'PokemonRed.gb'),
             'start_state': str(ROOT / 'init.state'), 'start_state_sha256': sha(ROOT / 'init.state'),
             'python': sys.version, 'packages': packages, 'seed': 0,
-            'workers': 8, 'n_steps': 2560, 'requested_transitions': 1000000,
-            'actual_transitions': 1003520, 'device': 'cpu',
+            'workers': workers, 'n_steps': 2560, 'requested_transitions': transitions,
+            'actual_transitions': workers * 2560 * math.ceil(transitions / (workers * 2560)), 'device': device,
             'episode_limit': 163840, 'batch_size': 512, 'n_epochs': 1,
             'gamma': 0.997, 'ent_coef': 0.01, 'learning_rate': 0.0003,
             'differences_from_upstream_launcher': [
-                'Eight workers instead of 64; PPO rollout size therefore changes.',
-                'Run is bounded at 1,003,520 transitions; upstream requests a much longer run.',
-                'CPU is selected explicitly; upstream uses the SB3 automatic device.',
+                f'{workers} workers instead of 64; PPO rollout size therefore changes.',
+                'Run is bounded to the requested transition budget, rounded to full rollouts; upstream requests a much longer run.',
+                f'{device} is selected explicitly; upstream uses the SB3 automatic device.',
                 'Streaming wrapper and its external broadcast are omitted.',
-                'Seed, checkpointing, final model saving, and run metadata are explicit.',
+                'Seed, checkpointing, final model saving, run metadata, and reward reporting are explicit.',
                 'Runtime dependencies are the local installed versions, not verified upstream versions.']}
     write_json(bundle / 'protocol.json', spec)
     return spec
@@ -82,7 +86,16 @@ def validate(bundle):
     return spec
 
 
-def run(bundle, smoke=False):
+def remaining_budget(target, checkpoint_steps, workers, rollout_steps):
+    quantum = workers * rollout_steps
+    if quantum <= 0 or checkpoint_steps < 0 or checkpoint_steps % quantum:
+        raise ValueError('Checkpoint does not fall on a complete rollout boundary')
+    if target <= checkpoint_steps or target % quantum:
+        raise ValueError('Invalid target or checkpoint already at the target')
+    return target - checkpoint_steps
+
+
+def run(bundle, smoke=False, checkpoint=None):
     bundle = bundle.resolve()
     spec = validate(bundle)
     output = bundle / ('smoke' if smoke else 'run')
@@ -90,12 +103,17 @@ def run(bundle, smoke=False):
     os.chdir(bundle / 'upstream-v2')
     sys.path.insert(0, str(bundle / 'upstream-v2'))
     import torch
+    import gymnasium as gym
+    import numpy as np
     from red_gym_env_v2 import RedGymEnv
     from stable_baselines3 import PPO
     from stable_baselines3.common.callbacks import BaseCallback
+    from stable_baselines3.common.monitor import Monitor
     from stable_baselines3.common.vec_env import SubprocVecEnv
     from stable_baselines3.common.utils import set_random_seed
     torch.set_num_threads(1)
+    if spec['device'] == 'cuda' and not torch.cuda.is_available():
+        raise RuntimeError('CUDA was requested but is unavailable; refusing CPU fallback')
     workers, n_steps = (2, 64) if smoke else (spec['workers'], spec['n_steps'])
     total = workers * n_steps if smoke else spec['actual_transitions']
     if not smoke and total != workers * n_steps * math.ceil(spec['requested_transitions'] / (workers * n_steps)):
@@ -105,36 +123,121 @@ def run(bundle, smoke=False):
               'print_rewards': False, 'save_video': False, 'fast_video': True,
               'session_path': output, 'gb_path': spec['rom'], 'debug': False,
               'reward_scale': 0.5, 'explore_weight': 0.25}
+    def native(value):
+        if isinstance(value, np.generic):
+            return value.item()
+        if isinstance(value, np.ndarray):
+            return value.tolist()
+        if isinstance(value, dict):
+            return {key: native(item) for key, item in value.items()}
+        if isinstance(value, (tuple, list)):
+            return [native(item) for item in value]
+        return value
+    class ReportWrapper(gym.Wrapper):
+        """Expose small snapshots; attach final statistics before VecEnv resets."""
+        def report_snapshot(self):
+            base = self.unwrapped
+            return native({'agent_stats': base.agent_stats[-1] if base.agent_stats else None,
+                           'reward_components': dict(base.progress_reward),
+                           'step_count': base.step_count})
+        def step(self, action):
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            if terminated or truncated:
+                info = dict(info)
+                info['upstream_final_stats'] = self.report_snapshot()
+            return obs, reward, terminated, truncated, info
     def make_env(rank):
         def initialize():
-            env = RedGymEnv(config)
+            env = Monitor(ReportWrapper(RedGymEnv(config)))
             env.reset(seed=spec['seed'] + rank)
             return env
         return initialize
     class Progress(BaseCallback):
-        def __init__(self):
+        def __init__(self, initial_rollouts=0):
             super().__init__()
-            self.rollouts = 0
+            self.rollouts = initial_rollouts
+            self.rollout_returns = np.zeros(workers, dtype=np.float64)
+            self.current_returns = np.zeros(workers, dtype=np.float64)
+            self.completed_since_rollout = []
         def _on_step(self):
+            rewards = np.asarray(self.locals['rewards'], dtype=np.float64)
+            self.rollout_returns += rewards
+            self.current_returns += rewards
+            for rank, done in enumerate(self.locals['dones']):
+                if done:
+                    info = self.locals['infos'][rank]
+                    episode = {'transitions': self.num_timesteps, 'worker': rank,
+                               'return': float(self.current_returns[rank]),
+                               'episode': info.get('episode'),
+                               'final_stats': info.get('upstream_final_stats')}
+                    with (output / 'episodes.jsonl').open('a') as stream:
+                        stream.write(json.dumps(native(episode)) + '\n')
+                    self.completed_since_rollout.append(float(self.current_returns[rank]))
+                    self.current_returns[rank] = 0.0
+            if not smoke and self.num_timesteps % 1024 == 0:
+                write_json(output / 'heartbeat.json', {'transitions': self.num_timesteps,
+                           'elapsed_wall_seconds': time.monotonic() - started})
             return True
         def _on_rollout_end(self):
             self.rollouts += 1
+            snapshots = self.training_env.env_method('report_snapshot')
             record = {'rollout': self.rollouts, 'transitions': self.num_timesteps,
-                      'elapsed_wall_seconds': time.monotonic() - started}
+                      'elapsed_wall_seconds': time.monotonic() - started,
+                      'rollout_return_mean_per_worker': float(np.mean(self.rollout_returns)),
+                      'rollout_reward_mean_per_transition': float(np.mean(self.rollout_returns) / n_steps),
+                      'current_episode_return_mean': float(np.mean(self.current_returns)),
+                      'completed_episodes': len(self.completed_since_rollout),
+                      'completed_episode_return_mean': float(np.mean(self.completed_since_rollout)) if self.completed_since_rollout else None,
+                      'workers': snapshots}
             with (output / 'progress.jsonl').open('a') as stream:
-                stream.write(json.dumps(record) + '\n')
-            print(json.dumps(record), flush=True)
+                stream.write(json.dumps(native(record)) + '\n')
+            self.logger.record('pokemon/rollout_return_mean_per_worker', record['rollout_return_mean_per_worker'])
+            self.logger.record('pokemon/current_episode_return_mean', record['current_episode_return_mean'])
+            self.logger.record('pokemon/completed_episodes', record['completed_episodes'])
+            if record['completed_episode_return_mean'] is not None:
+                self.logger.record('pokemon/completed_episode_return_mean', record['completed_episode_return_mean'])
+            components = [item['reward_components'] for item in snapshots]
+            for key in sorted(set().union(*(component.keys() for component in components))):
+                self.logger.record('pokemon/reward_component_' + key,
+                                   float(np.mean([component.get(key, 0.0) for component in components])))
+            print(json.dumps(native({key: value for key, value in record.items() if key != 'workers'})), flush=True)
+            self.rollout_returns.fill(0)
+            self.completed_since_rollout.clear()
             if not smoke and self.rollouts % 10 == 0:
                 self.model.save(output / f'ppo-rollout-{self.rollouts:04d}')
     set_random_seed(spec['seed'])
     started = time.monotonic()
     env = SubprocVecEnv([make_env(i) for i in range(workers)])
     try:
-        model = PPO('MultiInputPolicy', env, verbose=1, n_steps=n_steps,
-                    batch_size=64 if smoke else spec['batch_size'], n_epochs=spec['n_epochs'],
-                    gamma=spec['gamma'], ent_coef=spec['ent_coef'], learning_rate=spec['learning_rate'],
-                    seed=spec['seed'], device=spec['device'])
-        model.learn(total_timesteps=total, callback=Progress())
+        if checkpoint is not None:
+            if smoke:
+                raise ValueError('Smoke and resume cannot be combined')
+            checkpoint = Path(checkpoint).resolve(strict=True)
+            checkpoint_digest = sha(checkpoint)
+            model = PPO.load(str(checkpoint), env=env, device=spec['device'],
+                             tensorboard_log=str(output / 'tensorboard'), force_reset=True)
+            if model.n_steps != n_steps or model.n_envs != workers:
+                raise ValueError('Checkpoint PPO rollout settings do not match the protocol')
+            prior_steps = int(model.num_timesteps)
+            remaining = remaining_budget(total, prior_steps, workers, n_steps)
+            write_json(output / 'resume.json', {'checkpoint': str(checkpoint), 'sha256': checkpoint_digest,
+                       'saved_transitions': prior_steps, 'target_transitions': total,
+                       'limitations': ['Environment and RNG states are reset; this is not exact continuation.',
+                         'The source checkpoint was saved after collecting a rollout and before its PPO update; that rollout buffer is not restored.']})
+        else:
+            model = PPO('MultiInputPolicy', env, verbose=1, n_steps=n_steps,
+                        batch_size=64 if smoke else spec['batch_size'], n_epochs=spec['n_epochs'],
+                        gamma=spec['gamma'], ent_coef=spec['ent_coef'], learning_rate=spec['learning_rate'],
+                        seed=spec['seed'], device=spec['device'], tensorboard_log=str(output / 'tensorboard'))
+            prior_steps, remaining = 0, total
+        if spec['device'] == 'cuda' and model.device.type != 'cuda':
+            raise RuntimeError('PPO did not use CUDA; refusing CPU fallback')
+        write_json(bundle / 'status.json', {'stage': 'running_smoke' if smoke else 'running',
+                   'started_unix': time.time(), 'requested_transitions': total, 'device': str(model.device),
+                   'saved_transitions': prior_steps,
+                   'gpu': torch.cuda.get_device_name(model.device) if model.device.type == 'cuda' else None})
+        model.learn(total_timesteps=remaining, callback=Progress(prior_steps // (workers * n_steps)),
+                    reset_num_timesteps=checkpoint is None)
         model.save(output / 'final_model')
         write_json(output / 'complete.json', {'timesteps': model.num_timesteps,
                    'wall_seconds': time.monotonic() - started,
@@ -189,16 +292,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('prepare', 'run', 'queue'))
     parser.add_argument('--bundle', type=Path, required=True)
+    parser.add_argument('--transitions', type=int, default=1000000, help='Requested budget when preparing')
+    parser.add_argument('--workers', type=int, default=8, help='Number of emulator workers when preparing')
+    parser.add_argument('--device', choices=('cpu', 'cuda'), default='cpu', help='PPO device when preparing')
     parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('--checkpoint', type=Path, help='Resume the run from this PPO checkpoint')
     parser.add_argument('--prerequisite', type=Path)
     parser.add_argument('--supervisor', type=Path)
     parser.add_argument('--allow-intentional-stop', action='store_true',
                         help='Allow the explicitly recorded teacher stop to unblock this independent upstream run')
     args = parser.parse_args()
     if args.action == 'prepare':
-        print(json.dumps(prepare(args.bundle), indent=2))
+        print(json.dumps(prepare(args.bundle, args.transitions, args.workers, args.device), indent=2))
     elif args.action == 'run':
-        run(args.bundle, args.smoke)
+        run(args.bundle, args.smoke, args.checkpoint)
     else:
         if not args.prerequisite or not args.supervisor:
             parser.error('queue requires --prerequisite and --supervisor')

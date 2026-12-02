@@ -47,12 +47,13 @@ def temperature_c():
     return None
 
 
-def evaluate(model, env, max_steps, lookups):
+def evaluate(model, env, max_steps, lookups, state_reader=None):
     """Measure one deterministic episode; never convert battle 'ended' into a win."""
+    state_reader = state_reader or encode_state
     start_wall, start_cpu = time.perf_counter(), time.process_time()
     obs, _ = env.reset()
     memory = env.unwrapped.pyboy.memory
-    start, start_progress = encode_state(memory, lookups), progress_info(memory)
+    start, start_progress = state_reader(memory, lookups), progress_info(memory)
     initial_badge_bits = int(memory[BADGES])
     milestones = MilestoneTracker(memory, lookups)
     initial_party_xp = party_experience(memory)
@@ -119,10 +120,10 @@ def evaluate(model, env, max_steps, lookups):
         if terminated or truncated:
             break
     try:
-        final = encode_state(memory, lookups)
+        final = state_reader(memory, lookups)
         final_mode = state_info(memory)['mode']
         final_progress = progress_info(memory)
-        final_party_xp = party_experience(memory)
+        final_party_xp = None if final.get('party_data_incomplete') else party_experience(memory)
     except ValueError as exc:
         error = error or f'{type(exc).__name__}: {exc}'
         final, final_mode, final_progress, final_party_xp = None, 'unknown', None, None

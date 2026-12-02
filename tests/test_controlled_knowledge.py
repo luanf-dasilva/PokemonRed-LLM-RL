@@ -75,6 +75,48 @@ class ControlledKnowledgeTests(unittest.TestCase):
         trial(case, 'no_context', executive, object(), None, None)
         self.assertEqual(executive.generate.call_args.args[2], [])
 
+    @patch('pokemon_rag.controlled_knowledge.retrieve_context')
+    def test_combined_arm_uses_same_top4_and_memory_answers(self, retrieve):
+        retrieve.return_value = [{'id': 'chunk_1', 'section': 'Walkthrough', 'text': 'facts'}]
+        case = {'id': 'one', 'state': {'location': 'Pallet'}, 'objective': 'Badge', 'questions': ['Why?']}
+        executive, memory = Mock(), Mock()
+        executive.generate.return_value = {'schema_valid': True}
+        memory.answer.return_value = 'an answer'
+        rag = trial(case, 'rag_top4', executive, object(), None, memory)
+        memo = trial(case, 'trained_memory', executive, object(), None, memory)
+        combined = trial(case, 'trained_memory_rag', executive, object(), None, memory)
+        self.assertEqual(combined['documents'], rag['documents'] + memo['documents'])
+        self.assertEqual(combined['executive_objective'], rag['executive_objective'])
+        self.assertEqual(combined['fixed_questions'], memo['fixed_questions'])
+        self.assertFalse(combined['source_grounding_verified'])
+        self.assertEqual(executive.generate.call_args.kwargs['context_kind'], 'combined')
+        self.assertEqual([c.args[-1] for c in retrieve.call_args_list], ['top4', 'top4'])
+
+    @patch('pokemon_rag.controlled_knowledge.retrieve_context')
+    def test_combined_arm_rejects_conflicting_evidence_ids(self, retrieve):
+        retrieve.return_value = [{'id': 'memory_1', 'section': 'collision', 'text': 'facts'}]
+        case = {'id': 'one', 'state': {'location': 'Pallet'}, 'objective': 'Badge', 'questions': ['Why?']}
+        memory = Mock(); memory.answer.return_value = 'answer'
+        with self.assertRaisesRegex(ValueError, 'conflicts'):
+            trial(case, 'trained_memory_rag', Mock(), object(), None, memory)
+
+    @patch('pokemon_rag.controlled_knowledge.retrieve_context')
+    def test_empty_memory_is_a_failure_not_silent_rag_only(self, retrieve):
+        retrieve.return_value = [{'id': 'chunk_1', 'section': 'walkthrough', 'text': 'facts'}]
+        case = {'id': 'one', 'state': {'location': 'Pallet'}, 'objective': 'Badge', 'questions': ['Why?']}
+        memory = Mock(); memory.answer.return_value = '  '
+        with self.assertRaisesRegex(ValueError, 'no usable answers'):
+            trial(case, 'trained_memory_rag', Mock(), object(), None, memory)
+
+    def test_heuristic_arm_uses_no_llm_or_memory(self):
+        case = {'id': 'one', 'state': {'location':'Viridian City','has_starter':True,
+                'has_oaks_parcel':False,'delivered_oaks_parcel':False},
+                'objective':'Obtain the Boulder Badge','questions':['Why?']}
+        executive, retriever, memory = Mock(), Mock(), Mock()
+        result = trial(case, 'heuristic', executive, retriever, memory, memory)
+        self.assertEqual(result['goal']['target'], 'VIRIDIAN_MART')
+        executive.generate.assert_not_called(); retriever.retrieve.assert_not_called(); memory.answer.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -55,7 +55,7 @@ class ScorecardV4Tests(unittest.TestCase):
 
     def test_cross_map_cycle_and_repeat_counts(self):
         from pokemon_game.common_scorecard_v4 import EvaluationProbe
-        from test_exploration_reward_v2 import FakeGame
+        from scorecard_fakes import FakeGame
         with tempfile.TemporaryDirectory() as tmp:
             state=Path(tmp)/'initial.state'
             state.write_text(json.dumps({'map':1,'x':0,'y':0,'party':0,'battle':0}))

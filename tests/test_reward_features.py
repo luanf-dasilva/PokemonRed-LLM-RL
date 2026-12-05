@@ -49,6 +49,20 @@ class RewardFeaturesTests(unittest.TestCase):
         self.assertEqual(experience_bonus([event(10, 5)]), 0)
         self.assertLessEqual(experience_bonus([event(5, 5, 999999)]), 0.5)
 
+    def test_distinct_screen_variants_are_capped_and_reset_each_episode(self):
+        env = FakeEnv()
+        env.pyboy.memory[MAP_ID] = 1
+        wrapped = RewardFeatures(env)
+        wrapped.reset()
+        earned = []
+        for shade in (0, 48, 96, 144, 192):
+            env.pyboy.screen.ndarray[:] = shade
+            earned.append(wrapped.step(1)[-1]['reward_features']['novelty'])
+            wrapped.step(0)
+        self.assertEqual(earned, [0.025, 0.025, 0.025, 0.025, 0.0])
+        wrapped.reset()
+        self.assertEqual(wrapped.step(1)[-1]['reward_features']['novelty'], 0.025)
+
     def test_party_experience_uses_three_bytes_and_rejects_reordering(self):
         memory = bytearray(65536)
         memory[0xD163] = 1

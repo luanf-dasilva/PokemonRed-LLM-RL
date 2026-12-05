@@ -17,6 +17,7 @@ venv*
 /v2/runs/
 /checkpoints/
 /pokemon_game/data/
+/pokemon_rl/data
 
 # Game ROMs
 *.gb

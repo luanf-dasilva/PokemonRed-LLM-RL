@@ -1,5 +1,9 @@
 # Train RL agents to play Pokemon Red
 
+For this fork's PPO, LLM-guidance, evaluation and monitoring code, start with
+the [pokemon_rl package guide](pokemon_rl/README.md). The old `pokemon_game`
+path remains available for existing experiment protocols and imports.
+
 ### New 10-19-24! Updated & Simplified V2 Training Script - See V2 below
 ### New 1-29-24! - [Multiplayer Live Training Broadcast](https://github.com/pwhiddy/pokerl-map-viz/)  🎦 🔴 [View Here](https://pwhiddy.github.io/pokerl-map-viz/)
 Stream your training session to a shared global game map using the [Broadcast Wrapper](/baselines/stream_agent_wrapper.py)  
@@ -368,8 +372,7 @@ states stop navigation. Cache hits, simulated actions, repairs and mismatches
 are reported per episode. The sampled graph is still conditioned on emulator
 state, and matching coordinates do not prove that other game state matches.
 
-The [cached experiment](research/navigation_experiments/cached-pallet-to-viridian/README.md)
-contains a measured cold/warm comparison. For another starting save, use
+For another starting save, use
 `--start-state PATH` to load it directly; supply `--target` and
 `--allowed-maps` with the map names needed for that route. Graph discovery
 stops on the first reached tile of the target map, not a specific indoor tile.
@@ -584,7 +587,6 @@ best- and worst-return episode snapshots selected during the preceding rollout.
 It records the selected states and compares against an otherwise matched
 fixed-start control. The implementation, limitations, smoke results and run
 commands are described in the [curriculum experiment](research/ppo_experiments/curriculum-smoke/README.md).
-The curriculum is separate from the [completed fixed-goal shaping comparison](research/ppo_experiments/shaping-comparison/README.md).
 Optional fixed-goal runs exclude already-completed snapshots, and logs record
 starting and ending progress as well as transitions by reset source.
 
@@ -602,6 +604,13 @@ Offline behavioral cloning and optional imitation updates between PPO rollout
 cycles use the same recorded observations and actions. See the [demonstration
 experiment record](research/imitation_experiments/greedy-smoke/README.md) for
 controls, data format, reproduction commands, smoke results and limitations.
-Map-goal conditioning and learner-state corrective labels are described in the
-[corrective demonstration record](research/imitation_experiments/dagger-goal-conditioning/README.md).
-Their development tests have not yet produced a successful learned navigator.
+Earlier goal-conditioning development tests have not yet produced a successful
+learned navigator.
+
+## Experiment monitoring
+
+For read-only training status and fixed-start evaluation reports, including
+checkpoint integrity checks and the meaning of restart-segment counters, see
+the [experiment monitoring guide](research/controlled_experiments/monitoring.md).
+The [research index](research/README.md) describes the B0–B7 and L0–L5 scope
+and how to recover archived material from other tracks.

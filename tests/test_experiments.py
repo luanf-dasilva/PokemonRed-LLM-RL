@@ -19,9 +19,26 @@ import pokemon_game
 
 from pokemon_rl import experiments
 from pokemon_rl import guidance_training as guidance
+from pokemon_rl import interactive
 
 
 class GeneralExperimentTests(unittest.TestCase):
+    def test_interactive_checkpoint_selection_is_confined_to_experiment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkpoints = root / 'checkpoints'
+            checkpoints.mkdir()
+            first = checkpoints / 'step-000004096'
+            latest = checkpoints / 'step-000008192'
+            first.mkdir()
+            latest.mkdir()
+            outside = root / 'other'
+            outside.mkdir()
+            self.assertEqual(interactive.checkpoint_path(checkpoints, None), latest)
+            self.assertEqual(interactive.checkpoint_path(checkpoints, first), first)
+            with self.assertRaisesRegex(ValueError, 'belong'):
+                interactive.checkpoint_path(checkpoints, outside)
+
     def test_budget_rounds_to_a_complete_rollout(self):
         self.assertEqual(experiments.rounded_target(100_000), 102_400)
         self.assertEqual(experiments.rounded_target(5_000_000), 5_001_216)

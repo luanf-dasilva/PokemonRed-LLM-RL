@@ -73,12 +73,32 @@ older 5M module paths are compatibility links for historical commands; the
 reusable implementations are [`ppo_training.py`](ppo_training.py) and
 [`experiment_registry.py`](experiment_registry.py).
 
+## Watch an experiment
+
+Use the same interactive command for a prepared G0 or L0–L5 experiment. It
+validates the experiment and its latest checkpoint and uses the experiment's
+frozen environment. For example:
+
+```bash
+.venv/bin/python -m pokemon_rl.interactive --experiment pokemon_rl/data/g0-reward-comparison-20261205/G0-seed0
+.venv/bin/python -m pokemon_rl.interactive --experiment pokemon_rl/data/g0-reward-comparison-20261205/L5-seed0
+```
+
+Use `--checkpoint` to select a checkpoint directory, `--start-state` to select
+a save, `--speed` to change display speed, `--seed` for action sampling, and
+`--deterministic` for the highest-probability actions. Guidance experiments
+use their configured executive and knowledge; `--null-goal` disables the
+executive for that viewing session. `--validate-only` checks the frozen inputs
+without opening a window. Viewing uses a separate session and does not change
+the training run. Older resilient L2 continuations and B1–B7 experiments are
+not yet supported by this entry point; the legacy L2 viewer remains available.
+
 ## Where to start
 
 | Task | Entry point | Supporting files |
 | --- | --- | --- |
 | Historical B0–B7 PPO suite | [`historical_suite.py`](historical_suite.py) | [`controlled_matrix.py`](controlled_matrix.py), [`curriculum_experiment.py`](curriculum_experiment.py), [`experiment_registry.py`](experiment_registry.py) |
-| View the original PPO policy | [`run_g0_interactive.py`](run_g0_interactive.py) | Upstream launcher: [`../research/original_ppo/`](../research/original_ppo/) |
+| Watch a G0 or L0–L5 experiment | [`interactive.py`](interactive.py) | Uses the selected experiment's frozen source and checkpoint |
 | L0–L5 guidance smoke suite | [`l_guidance_suite_v2.py`](l_guidance_suite_v2.py) | [`l_guidance_runner_v2.py`](l_guidance_runner_v2.py), [`executive_goals.py`](executive_goals.py) |
 | L2 resilient continuation | [`l2_resilient_continuation_v1.py`](l2_resilient_continuation_v1.py) | [`resilient_executive_v1.py`](resilient_executive_v1.py), [`persistent_world_v1.py`](persistent_world_v1.py), [`battle_recovery_handoff_v1.py`](battle_recovery_handoff_v1.py) |
 | View the L2 policy | [`run_l2_interactive_v1.py`](run_l2_interactive_v1.py) | Uses the L2 executive, battle recovery, and a pinned checkpoint |

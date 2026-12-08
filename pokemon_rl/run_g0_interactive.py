@@ -8,6 +8,7 @@ import uuid
 
 from stable_baselines3 import PPO
 
+from pokemon_game.experiments import _verify_b
 from pokemon_game.experiment_suite_5m import verify_source, verify_spec
 from pokemon_game.resumable_ppo_5m import validate_checkpoint
 
@@ -24,10 +25,15 @@ def main():
     args=p.parse_args()
     if args.speed<0:p.error('speed must not be negative')
     suite=args.suite.resolve(strict=True);start=args.start_state.resolve(strict=True)
-    data=json.loads((suite/'registry.json').read_text());verify_source(suite,data)
+    data=json.loads((suite/'registry.json').read_text())
+    experiment=_verify_b(suite) if (suite/'experiment.json').is_file() else None
+    if experiment is None:
+        verify_source(suite,data)
     name=f'G0-seed-{args.seed}';item=data['runs'][name];spec_path=suite/'specs'/f'{name}.json'
     if item['state']!='completed':raise ValueError(f'{name} has not completed training')
-    verify_spec(spec_path,item);spec=json.loads(spec_path.read_text())
+    if experiment is not None and experiment['run_id'] != name:
+        raise ValueError(f'Experiment does not contain {name}')
+    verify_spec(spec_path,experiment if experiment is not None else item);spec=json.loads(spec_path.read_text())
     checkpoint=suite/'runs'/name/'checkpoints'/f"step-{item['target']:09d}"
     validate_checkpoint(checkpoint,spec)
     source=suite/'source';upstream=source/'upstream-v2'

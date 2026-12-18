@@ -15,6 +15,7 @@ venv*
 
 # Local training artifacts
 /v2/runs/
+/v3/runs/
 /checkpoints/
 
 # Game ROMs

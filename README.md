@@ -607,6 +607,16 @@ controls, data format, reproduction commands, smoke results and limitations.
 Earlier goal-conditioning development tests have not yet produced a successful
 learned navigator.
 
+## Upstream experiments
+
+The upstream genetic algorithm is in `v2/genetic_fast_v2.py`, and its local
+LLM experiment is in `v2/local_llm/run.py`. These are upstream experiments,
+separate from this fork's configurable PPO and guidance runners. Both expect
+local game assets and `v2/updated_pyboy_init.state`; the local LLM experiment
+also requires the `ollama` Python package and its configured local model.
+The genetic experiment uses `v2/stream_agent_wrapper.py`, which attempts to
+connect to an external broadcast service when its environment is created.
+
 ## Experiment monitoring
 
 For read-only training status and fixed-start evaluation reports, including

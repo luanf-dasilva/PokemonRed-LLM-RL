@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "case": "baseline",
+      "episodes": 10,
+      "transitions": 160,
+      "cpu_seconds": 0.719378454,
+      "wall_seconds": 0.7201660890132189,
+      "cpu_ms_per_transition": 4.4961153375,
+      "python_traced_current_bytes": 280653,
+      "python_traced_peak_bytes": 508238,
+      "process_max_rss_kib": 122252,
+      "serialized_worker_memory_bytes": 0
+    },
+    {
+      "case": "spatial",
+      "episodes": 10,
+      "transitions": 160,
+      "cpu_seconds": 0.7645250819999999,
+      "wall_seconds": 0.7645766680070665,
+      "cpu_ms_per_transition": 4.778281762499999,
+      "python_traced_current_bytes": 290658,
+      "python_traced_peak_bytes": 518435,
+      "process_max_rss_kib": 122308,
+      "serialized_worker_memory_bytes": 2051
+    }
+  ],
+  "limits": "Sequential single-worker CPU benchmark; same short action sequence, no battles, no PPO, tracemalloc enabled. RSS is whole-process peak; not a 32-worker projection."
+}

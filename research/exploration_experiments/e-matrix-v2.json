@@ -1,0 +1,20 @@
+{
+  "version": "exploration-ablation-proposed-v2",
+  "status": "experimental definitions; no E-matrix run has been launched or validated end-to-end",
+  "scope": "E1-E5 use the same local adaptive curriculum, wild-battle handoff, existing XP bonus and modified base rewards, with base coordinate exploration disabled. E0 is a distinct upstream baseline.",
+  "conditions": [
+    {"id":"E0","coordinate":"upstream","screen":"upstream","lineage":false,"decay":false,"map_bonus":false,"budgets":false,"availability":"separate upstream PPO runner; not a matched local E1-E5 control"},
+    {"id":"E1","coordinate_screen_key":"existing hash, 0.025","lineage":false,"decay":false,"map_bonus":false,"budgets":false,"availability":"opt-in runner"},
+    {"id":"E2","tile_reward":0.025,"visual_reward":0.0,"lineage":false,"decay":false,"map_reward":0.0,"budgets":false,"availability":"opt-in runner"},
+    {"id":"E3","tile_reward":0.025,"visual_reward":0.0,"lineage":true,"decay":false,"map_reward":0.0,"budgets":false,"availability":"opt-in runner"},
+    {"id":"E4","tile_reward":0.025,"visual_reward":0.0,"lineage":true,"decay":"inverse square root, per worker","map_reward":0.0,"budgets":false,"availability":"opt-in runner"},
+    {"id":"E5","tile_reward":0.01,"visual_reward":0.0,"lineage":true,"decay":"inverse square root, per worker","map_reward":0.25,"tile_budget":1.5,"map_budget":0.5,"availability":"opt-in runner"}
+  ],
+  "comparisons": [
+    {"pair":["E1","E2"],"interpretation":"Existing coordinate-plus-screen hash novelty versus coordinate-only novelty. This is not a pure visual coefficient ablation: keying, repeat eligibility and movement gating also differ."},
+    {"pair":["E2","E3"],"interpretation":"Add inherited snapshot lineage, with all other runner settings matched."},
+    {"pair":["E3","E4"],"interpretation":"Add worker-local inverse-square-root visitation decay, with all other runner settings matched."},
+    {"pair":["E4","E5"],"interpretation":"Reward package change: tile coefficient, map bonus and episode budgets change together."}
+  ],
+  "limits": ["The group definitions do not replace the B0–B7 matrix.","Worker visit counts are local, not synchronized across workers and not restored on process restart.","Initial saves carry only their starting location unless explicit trusted lineage exists.","Geographic progress ranks a limited set of early-story maps, not all regions or first-ever visits.","No evaluation of optimal reward weights is implied by the proposed numbers."]
+}

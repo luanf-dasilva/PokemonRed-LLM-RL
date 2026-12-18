@@ -1,0 +1,3 @@
+# Additional runtime/training dependencies for the separate memory model.
+torch>=2.3,<3
+transformers>=4.44,<6

@@ -1,0 +1,10 @@
+[
+  {"id": "C01", "query": "Which Pokémon does Brock bring to his gym battle?", "relevant_record_ids": ["pret:trainer_party:Brock:1"]},
+  {"id": "C02", "query": "In the original Red game, what is the listed power of Vine Whip?", "relevant_record_ids": ["pret:move:VINE_WHIP"]},
+  {"id": "C03", "query": "When can Bulbasaur learn Vine Whip by levelling up?", "relevant_record_ids": ["pret:learnset:BULBASAUR"]},
+  {"id": "C04", "query": "In Red, do Ghost attacks affect Psychic Pokémon?", "relevant_record_ids": ["pret:type_matchup:GHOST:PSYCHIC_TYPE"]},
+  {"id": "C05", "query": "What route lies north of Viridian City?", "relevant_record_ids": ["pret:map:VIRIDIAN_CITY:north:ROUTE_2"]},
+  {"id": "C06", "query": "What wild Pokémon can appear on Route 22 in the Red version?", "relevant_record_ids": ["pret:wild_encounter:Route22:grass"]},
+  {"id": "C07", "query": "What are Geodude's types in the original Pokémon Red?", "relevant_record_ids": ["pret:species:GEODUDE"]},
+  {"id": "C08", "query": "How much does the item data say a Potion costs?", "relevant_record_ids": ["pret:item:POTION"]}
+]

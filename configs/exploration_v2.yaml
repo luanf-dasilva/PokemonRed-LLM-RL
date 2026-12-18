@@ -1,0 +1,19 @@
+# Proposed custom reward profile; the fixed E1–E5 ablations use their own presets.
+exploration:
+  tile_reward: 0.01
+  map_reward: 0.25
+  visual_reward: 0.0
+  decay:
+    enabled: true
+    method: inverse_sqrt
+    exponent: 0.5
+  memory:
+    episodic: true
+    persistent: true
+    preserve_snapshot_lineage: true
+  budget:
+    tile_per_episode: 1.5
+    map_per_episode: 0.5
+  repetition:
+    enabled: false
+    penalty: 0.005

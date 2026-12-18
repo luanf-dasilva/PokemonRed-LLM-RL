@@ -1,0 +1,16 @@
+{"id":"F01","question":"Who offers the player their first Pokémon in Pallet Town?","answer":"Professor Oak.","paraphrase":"Which professor gives the player their first Pokémon?","source_ids":["chunk_0006"]}
+{"id":"F02","question":"In which building does the player choose a starter Pokémon?","answer":"Professor Oak's Lab in Pallet Town.","paraphrase":"Where does the starter selection take place?","source_ids":["chunk_0006"]}
+{"id":"F03","question":"What is the Grass-type starter Pokémon?","answer":"Bulbasaur.","paraphrase":"Which starter is Grass type?","source_ids":["chunk_0006"]}
+{"id":"F04","question":"What is the Fire-type starter Pokémon?","answer":"Charmander.","paraphrase":"Which starter is Fire type?","source_ids":["chunk_0006"]}
+{"id":"F05","question":"What is the Water-type starter Pokémon?","answer":"Squirtle.","paraphrase":"Which starter is Water type?","source_ids":["chunk_0006"]}
+{"id":"F06","question":"Where does the player receive Oak's Parcel?","answer":"The Poké Mart in Viridian City.","paraphrase":"Which shop gives the player Oak's Parcel?","source_ids":["chunk_0013"]}
+{"id":"F07","question":"Who receives Oak's Parcel?","answer":"Professor Oak at his lab in Pallet Town.","paraphrase":"To whom should the player deliver Oak's Parcel?","source_ids":["chunk_0013","chunk_0015"]}
+{"id":"F08","question":"What device does Professor Oak give the player after the parcel is delivered?","answer":"The Pokédex.","paraphrase":"Which encyclopedia does Oak give the player after the delivery?","source_ids":["chunk_0015"]}
+{"id":"F09","question":"Which route lies north of Viridian City?","answer":"Route 2.","paraphrase":"What numbered route runs north from Viridian City?","source_ids":["chunk_0010","chunk_0017"]}
+{"id":"F10","question":"Which route lies west of Viridian City?","answer":"Route 22.","paraphrase":"What numbered route is immediately west of Viridian City?","source_ids":["chunk_0010"]}
+{"id":"F11","question":"Which route lies south of Viridian City?","answer":"Route 1.","paraphrase":"What numbered route is south of Viridian City?","source_ids":["chunk_0010"]}
+{"id":"F12","question":"Which forest lies on Route 2?","answer":"Viridian Forest.","paraphrase":"What is the forest on Route 2 called?","source_ids":["chunk_0020"]}
+{"id":"F13","question":"Who is the Pewter City Gym Leader?","answer":"Brock.","paraphrase":"Who leads the Gym in Pewter City?","source_ids":["chunk_0025"]}
+{"id":"F14","question":"What type does the Pewter Gym specialize in?","answer":"Rock type.","paraphrase":"Which Pokémon type is the specialty of Pewter Gym?","source_ids":["chunk_0025"]}
+{"id":"F15","question":"Which badge does Brock award?","answer":"The Boulder Badge.","paraphrase":"What is the badge awarded by Brock?","source_ids":["chunk_0025"]}
+{"id":"F16","question":"Where can the player heal Pokémon in Viridian City?","answer":"The Pokémon Center in Viridian City.","paraphrase":"What Viridian City building restores the party's health?","source_ids":["chunk_0011"]}

@@ -1,0 +1,137 @@
+[
+  {
+    "id": "P01",
+    "state": {
+      "location": "Pallet Town",
+      "party_size": 0,
+      "party_levels": [],
+      "hp_fraction": 1.0,
+      "has_starter": false,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:walkthrough:2234f661e48a67d7cc7b"
+    ]
+  },
+  {
+    "id": "P02",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:story_progression:c636ce2edb595fdacad6",
+      "legacy:walkthrough:c01adcd6d4558ddd4ed1"
+    ]
+  },
+  {
+    "id": "P03",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": true,
+      "delivered_oaks_parcel": false,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:story_progression:4398640cc89e1cfbde47"
+    ]
+  },
+  {
+    "id": "P04",
+    "state": {
+      "location": "Viridian City",
+      "party_size": 1,
+      "party_levels": [
+        7
+      ],
+      "hp_fraction": 0.8,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "pret:map:VIRIDIAN_CITY:north:ROUTE_2",
+      "legacy:walkthrough:d520edead05eb237f673"
+    ]
+  },
+  {
+    "id": "P05",
+    "state": {
+      "location": "Route 2",
+      "party_size": 1,
+      "party_levels": [
+        8
+      ],
+      "hp_fraction": 0.9,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:geography:a1ece57ea891a3105491"
+    ]
+  },
+  {
+    "id": "P06",
+    "state": {
+      "location": "Viridian Forest",
+      "party_size": 2,
+      "party_levels": [
+        10,
+        6
+      ],
+      "hp_fraction": 0.9,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:geography:a1ece57ea891a3105491"
+    ]
+  },
+  {
+    "id": "P08",
+    "state": {
+      "location": "Pewter City",
+      "party_size": 1,
+      "party_levels": [
+        13
+      ],
+      "starter_species": "Squirtle",
+      "hp_fraction": 1.0,
+      "has_starter": true,
+      "has_oaks_parcel": false,
+      "delivered_oaks_parcel": true,
+      "badges": 0
+    },
+    "objective": "Obtain the Boulder Badge",
+    "relevant_record_ids": [
+      "legacy:gym:94f997b9a6ee56d0c09a"
+    ]
+  }
+]

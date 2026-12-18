@@ -16,6 +16,8 @@ venv*
 # Local training artifacts
 /v2/runs/
 /v3/runs/
+/v3/updated_pyboy_init.state
+/v3/local_llm/notes.txt
 /checkpoints/
 
 # Game ROMs
